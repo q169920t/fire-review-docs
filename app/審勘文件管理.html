@@ -388,6 +388,46 @@ body:has(main.pe-main){overflow:hidden}
 .pe-card:hover .pe-chk,.pe-grid.selmode .pe-chk{opacity:1}
 .pe-chk.on{background:#2f6fe4;color:#fff;opacity:1}
 .pe-note svg{vertical-align:-3px}
+/* v2.7：複製貼上、批次頁碼 */
+.pe-ov .pe-num .hit{cursor:pointer}
+.pe-cap .num{background:#fde8ea;color:#b3141f;border-radius:8px;padding:0 6px;font-size:12px;white-space:nowrap}
+.pe-range{width:200px}
+.pe-err{color:var(--err);font-size:13px;margin:4px 0}.pe-err:empty{display:none}
+.modal.pe-nmodal{max-width:1180px;width:calc(100% - 32px);height:calc(100vh - 32px);max-height:860px}
+.pe-nmodal .bd{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.pe-ntabs{display:flex;gap:6px;flex-wrap:wrap}
+.pe-ntabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 14px;cursor:pointer;font-size:14px}
+.pe-ntabs button.on{background:#fde8ea;border-color:#d4202c;color:#b3141f;font-weight:700}
+.pe-ncols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);gap:18px}
+.pe-nleft{display:flex;flex-direction:column;min-height:0;gap:6px}
+.pe-nline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;padding:3px 0}
+.pe-nline>b{min-width:62px}
+.pe-nline input[type=text],.pe-nline input[type=number],.pe-nline select{width:auto;padding:4px 8px}
+.pe-nline input.pe-range{width:170px}.pe-nline input.pe-nprefix{width:90px}.pe-nline input.pe-nstart,.pe-nline input.pe-nsize{width:72px}
+.pe-nchk{display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.pe-nchk input{width:auto}
+.pe-ncolors{display:inline-flex;align-items:center;gap:3px}
+.pe-nwarn{font-size:13px;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:4px 10px}.pe-nwarn:empty{display:none}
+.pe-nhint{font-size:13px}
+.pe-nlist{flex:1;min-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.pe-nrow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.pe-nrow.on{background:#eef4ff}
+.pe-nrow .pg{width:58px;flex:none;font-size:13px;color:var(--sub)}
+.pe-nrow .th{width:64px;height:48px;flex:none;display:flex;align-items:center;justify-content:center}
+.pe-nrow .th canvas{max-width:64px;max-height:48px;width:auto;height:auto;border:1px solid var(--line);background:#fff}
+.pe-nrow .code{flex:none;min-width:56px;color:#b3141f;white-space:nowrap}
+.pe-nrow input.nm{flex:1;min-width:0}
+.pe-nright{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}
+.pe-nstage{flex:none;display:flex;flex-direction:column;gap:6px;align-items:center;background:#eceef2;border-radius:8px;padding:10px}
+.pe-nstage>.pe-ncap{align-self:stretch}
+.pe-ncap{font-size:13px;color:var(--sub)}
+.pe-npage{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2);flex:none}
+.pe-npage canvas{position:absolute;inset:0;width:100%;height:100%}
+.pe-ov.pe-nov{cursor:move}
+.pe-nframe{fill:rgba(59,124,240,.12);stroke:#1a5fd0;pointer-events:none}
+.pe-nzoom{width:100%;max-width:480px;border:1px solid var(--line);border-radius:6px;background:#fff;flex:none;align-self:center}
+.pe-nwhere{font-size:13px}
+@media (max-width:860px){.pe-ncols{grid-template-columns:1fr;overflow:auto}}
 /* PE-CSS-END */
 </style>
 </head>
@@ -428,7 +468,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '2.6.1';
+const APP_VERSION = '2.7';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -2592,6 +2632,10 @@ const PE_IC = {
   alignl: '<path d="M4 6h16M4 10h10M4 14h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   alignc: '<path d="M4 6h16M7 10h10M4 14h16M7 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   alignr: '<path d="M4 6h16M10 10h10M4 14h16M10 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M5 15H4V5a1 1 0 0 1 1-1h10v1" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  paste: '<path d="M9 5H6v15h12V5h-3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><rect x="9" y="3" width="6" height="4" rx="1" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  pastem: '<rect x="9" y="7" width="11" height="14" rx="1.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 18V4h11M3 15V2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 11v6M11.5 14h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  pgnum: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M10.2 11.5l-1 6M14.8 11.5l-1 6M8.3 13.4h7.4M7.8 15.7h7.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
   plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>',
   save: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>',
@@ -2618,7 +2662,7 @@ const PE_STAMP_DIR = '印章庫', PE_STAMP_META = '印章庫.json';
 const PE_DRAW = new Set(['rect', 'ellipse', 'cloud', 'line', 'arrow', 'pen', 'hl']);
 const PE = {
   srcs: {}, pages: [], sel: new Set(), anchor: null, mode: 'grid', name: '', thumb: 150,
-  tool: 'select', annSel: null, editing: null, zoom: 0, undo: [], redo: [], dirty: false, outDir: null, keepRec: true,
+  tool: 'select', annSel: null, clip: null, mouse: null, editing: null, zoom: 0, undo: [], redo: [], dirty: false, outDir: null, keepRec: true,
   styles: {
     text: { color: '#d4202c', size: 14, border: false, width: 1, dash: 'solid', bold: false, italic: false, underline: false, align: 'left', fill: null, bcolor: '#d4202c' },
     rect: { color: '#d4202c', width: 2, dash: 'solid' }, ellipse: { color: '#d4202c', width: 2, dash: 'solid' },
@@ -2742,7 +2786,7 @@ function peClearAll() {
   for (const s of Object.values(PE.srcs)) { try { s.doc.destroy(); } catch {} if (s.der) for (const d of s.der.values()) d.then(x => x.pj && x.pj.then(y => y.destroy())).catch(() => {}); }
   for (const im of Object.values(PE.imgs)) try { URL.revokeObjectURL(im.url); } catch {}
   if (PE.tool === 'place' || PE.tool === 'objdel') PE.tool = 'select';
-  Object.assign(PE, { srcs: {}, pages: [], sel: new Set(), anchor: null, annSel: null, editing: null, undo: [], redo: [], dirty: false, name: '', mode: 'grid', imgs: {}, placing: null, stampKeys: {}, editY: null, zoom: 0 });
+  Object.assign(PE, { srcs: {}, pages: [], sel: new Set(), anchor: null, annSel: null, clip: null, editing: null, undo: [], redo: [], dirty: false, name: '', mode: 'grid', imgs: {}, placing: null, stampKeys: {}, editY: null, zoom: 0 });
   PE.thumbs.clear();
 }
 
@@ -2883,9 +2927,9 @@ const peFakeBold = a => !!(a.bold && PE.fk && !PE.fkB);
 const peTextH = a => peTextLines(a).length * a.size * PE_LH + 2 * PE_PAD;
 
 /* ---------- 標註繪製（SVG） ---------- */
-function peAnnSvg(a, z, pick) {
+function peAnnSvg(a, z, pick, attr) {
   const parts = peParts(a), dash = peDashArr(a.dash, a.width);
-  let s = `<g data-aid="${a.id}">`;
+  let s = `<g ${attr || `data-aid="${a.id}"`}>`;
   for (const p of parts) {
     const da = dash && a.type !== 'hl' ? ` stroke-dasharray="${dash.join(' ')}"` : '';
     s += p.fill ? `<path d="${p.d}" fill="${p.color || a.color}"/>`
@@ -2926,12 +2970,29 @@ function peHandles(a, z) {
 function peSvgInner(pg, z, interactive) {
   const pick = interactive && (PE.tool === 'select' || PE.tool === 'eraser');
   let s = pg.anns.map(a => peAnnSvg(a, z, pick)).join('');
+  const num = peNumAnn(pg); // 批次頁碼：只能整批修改，不是一般標註
+  if (num) s += peAnnSvg(num, z, interactive && PE.tool === 'select', `class="pe-num" data-num="${pg.id}"`);
   if (interactive && PE.draft && PE.draft.pid === pg.id) s += peAnnSvg(PE.draft.ann, z, false);
   if (interactive && PE.annSel && PE.annSel.pid === pg.id && PE.tool === 'select') {
-    const a = pg.anns.find(x => x.id === PE.annSel.aid); if (a && PE.editing !== a.id) s += peHandles(a, z);
+    const list = peSelAnns();
+    if (list.length === 1) { if (PE.editing !== list[0].id) s += peHandles(list[0], z); }
+    else s += list.map(a => peSelBox(a, z)).join('');
+  }
+  if (interactive && PE.tool === 'select' && PE.band && PE.band.pid === pg.id) {
+    const b = peBandRect(PE.band);
+    s += `<rect class="pe-band" x="${pf(b.x)}" y="${pf(b.y)}" width="${pf(b.w)}" height="${pf(b.h)}" stroke-width="${pf(1.2 / z)}" stroke-dasharray="${pf(4 / z)} ${pf(3 / z)}"/>`;
   }
   if (interactive && PE.tool === 'objdel') s += peObjSvg(pg, z);
   return s;
+}
+function peSelBox(a, z) { // 選了好幾個時：每個畫一個虛線框
+  const b = peBBox(a), m = 3 / z;
+  return `<rect class="pe-selui pe-multi" x="${pf(b.x - m)}" y="${pf(b.y - m)}" width="${pf(b.w + 2 * m)}" height="${pf(b.h + 2 * m)}" fill="rgba(59,124,240,.06)" stroke="#3b7cf0" stroke-width="${pf(1.2 / z)}" stroke-dasharray="${pf(4 / z)} ${pf(3 / z)}" pointer-events="none"/>`;
+}
+const peBandRect = b => ({ x: Math.min(b.x0, b.x1), y: Math.min(b.y0, b.y1), w: Math.abs(b.x1 - b.x0), h: Math.abs(b.y1 - b.y0) });
+function peAnnBand(pg, band) { // 完全被框住的標註
+  const r = peBandRect(band);
+  return pg.anns.filter(a => { const b = peBBox(a); return b.x >= r.x && b.y >= r.y && b.x + b.w <= r.x + r.w && b.y + b.h <= r.y + r.h; }).map(a => a.id);
 }
 function peDrawAnns(pg) {
   const el = document.querySelector(`.pe-page[data-pid="${pg.id}"] .pe-ov`); if (!el) return;
@@ -2959,6 +3020,7 @@ function peRender() {
     peAb('folder', '開啟', { title: '開啟編輯紀錄（.pdfedit）', onclick: () => pePickFiles('.pdfedit', false) }),
     has ? peAb('noann', '清註解', { id: 'peStripAnn', title: '清除原有註解：把 PDF 原本就有的註解、批註、連結、表單欄位全部清除', onclick: () => peStripAnnots() }) : null,
     h('span', { class: 'pe-sp' }),
+    has ? peAb('pgnum', '頁碼', { id: 'peNumBtn', title: '批次插入頁碼及圖名：每頁印在同一個位置', onclick: () => peNumDialog() }) : null,
     has ? h('span', { class: 'pe-size', id: 'peSize' }) : null,
     has ? peAb('save', '存紀錄', { title: '存編輯紀錄：把目前的合併與標註存起來，之後可以再打開繼續修改', onclick: () => peSaveRecordOnly() }) : null,
     has ? peAb('download', '匯出', { cls: 'primary', id: 'peExport', title: '匯出 PDF', onclick: () => peExport() }) : null,
@@ -3041,7 +3103,7 @@ function peThumbBox(pg, wpx) {
     const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
     const ld = box.querySelector('.ld'); if (ld) ld.remove(); box.prepend(c);
   }).catch(() => { const ld = box.querySelector('.ld'); if (ld) ld.textContent = '無法顯示'; });
-  if (pg.anns.length) box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${peSvgInner(pg, wpx / W, false)}</svg>`);
+  if (pg.anns.length || pg.num) box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${peSvgInner(pg, wpx / W, false)}</svg>`);
   return box;
 }
 
@@ -3075,6 +3137,7 @@ function peGridView(body) {
       h('div', { class: 'pe-cap', title: s ? `${s.name} 第 ${pg.idx + 1} 頁` : '空白頁' },
         h('b', {}, String(i + 1)), h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:' + (PE.thumb - 40) + 'px' }, s ? `${peSrcName(s.name)}・${pg.idx + 1}` : '空白頁'),
         pg.anns.length ? h('span', { class: 'an', title: `有 ${pg.anns.length} 個標註` }, '✎' + pg.anns.length) : null,
+        pg.num ? h('span', { class: 'num', title: peNumText(pg) }, peNumCode(pg)) : null,
         h('span', { class: 'pe-csz', 'data-szid': pg.id })));
     card.addEventListener('pointerdown', e => peCardDown(e, pg, card));
     card.addEventListener('dblclick', e => { if (!e.target.closest('.pe-tools, .pe-chk')) peOpenEditor(pg.id); });
@@ -3231,7 +3294,6 @@ function peEditView(body) {
       h('canvas', {}), h('span', { class: 'pno' }, `第 ${i + 1} 頁` + (pg.src ? `・${peSrcName(PE.srcs[pg.src].name)}` : '・空白頁')), ov);
     const pid = pg.id; // 復原後頁面物件會換新，事件發生時再依編號找頁面
     ov.addEventListener('pointerdown', e => { const p = pePage(pid); if (p) peDown(e, p, ov); });
-    ov.addEventListener('dblclick', e => { const p = pePage(pid); if (p) peDbl(e, p, ov); });
     ov.addEventListener('pointermove', e => { if (PE.tool === 'objdel' && !e.buttons) peObjHover(e, pid, ov); });
     ov.addEventListener('pointerleave', () => { if (PE.tool === 'objdel' && PE.objHover && PE.objHover.pid === pid && !PE.band) { PE.objHover = null; const p = pePage(pid); p && peDrawAnns(p); } });
     pages.append(el); PE.io.observe(el);
@@ -3284,10 +3346,13 @@ function peCurStyle() {
   if (sel) return { key: sel.type, st: sel, ann: sel };
   return PE.styles[PE.tool] ? { key: PE.tool, st: PE.styles[PE.tool] } : null;
 }
-function peSelAnn() {
-  if (!PE.annSel) return null; const pg = pePage(PE.annSel.pid);
-  return pg && pg.anns.find(a => a.id === PE.annSel.aid) || null;
+// PE.annSel = { pid, ids }：同一頁上選取的標註（可以多個）
+const peSelect = (pid, ids) => { PE.annSel = ids.length ? { pid, ids } : null; };
+function peSelAnns() {
+  if (!PE.annSel) return []; const pg = pePage(PE.annSel.pid);
+  return pg ? pg.anns.filter(a => PE.annSel.ids.includes(a.id)) : [];
 }
+function peSelAnn() { const l = peSelAnns(); return l.length === 1 ? l[0] : null; } // 剛好選一個時
 function peSetStyle(k, v) {
   const cur = peCurStyle(); if (!cur) return;
   if (cur.ann) {
@@ -3346,31 +3411,38 @@ function peToolbar() {
         peAb('trash', k ? `刪除 ${k} 個` : '刪除', { cls: 'danger', disabled: !k, title: '刪除選取的物件（Delete）', onclick: () => peObjDelete() }));
       if (n) g2.append(peAb('undo', `還原 ${n} 個`, { title: '還原所有已刪除的原有物件', onclick: () => peObjRestoreAll() }));
     } else if (PE.tool === 'place' && PE.placing) g2.append(note(`點一下放置「${PE.placing.name || '圖片'}」・拖曳指定大小・Esc 結束`));
-    else g2.append(note(PE.tool === 'eraser' ? '點或拖過標註＝刪除' : '點選標註移動；點兩下改文字'));
+    else if (peSelAnns().length > 1) g2.append(note(`已選 ${peSelAnns().length} 個・拖曳＝一起移動，Ctrl+C 複製，Delete 刪除`));
+    else g2.append(note(PE.tool === 'eraser' ? '點或拖過標註＝刪除' : '點選或拖曳框選標註（Shift＝加選）；點兩下改文字'));
   }
-  const sel = peSelAnn();
+  const nSel = peSelAnns().length;
+  const g8 = h('div', { class: 'pe-tg' },
+    h('button', { class: 'pe-ib', id: 'peCopy', title: '複製選取的標註（Ctrl+C）', disabled: !nSel, onclick: () => peCopy() }, peIcon('copy')),
+    h('button', { class: 'pe-ib', id: 'pePaste', title: '貼上（Ctrl+V）：貼到滑鼠指著的那一頁', disabled: !PE.clip, onclick: () => pePaste() }, peIcon('paste')),
+    peAb('pastem', '貼到多頁', { id: 'pePasteMany', cls: 'sm', title: '把選取（或剛複製）的標註一次貼到很多頁的相同位置', disabled: !nSel && !PE.clip, onclick: () => pePasteMany() }));
   const g4 = h('div', { class: 'pe-tg' },
     h('button', { class: 'pe-ib', title: '復原（Ctrl+Z）', disabled: !PE.undo.length, onclick: () => peUndo(false) }, peIcon('undo')),
     h('button', { class: 'pe-ib', title: '重做（Ctrl+Y）', disabled: !PE.redo.length, onclick: () => peUndo(true) }, peIcon('redo')),
-    h('button', { class: 'pe-ib', title: '刪除選取的標註（Delete）', disabled: !sel, onclick: () => peDelAnn() }, peIcon('trash')));
+    h('button', { class: 'pe-ib', title: '刪除選取的標註（Delete）', disabled: !nSel, onclick: () => peDelAnn() }, peIcon('trash')));
   const g5 = h('div', { class: 'pe-tg' },
     h('button', { class: 'pe-ib', title: '縮小', onclick: () => peZoom(1 / 1.2) }, peIcon('zout')),
     h('span', { class: 'pe-zoom' }, Math.round(PE.zoom * 100) + '%'),
     h('button', { class: 'pe-ib', title: '放大', onclick: () => peZoom(1.2) }, peIcon('zin')),
     h('button', { class: 'pe-ib', title: '符合寬度', onclick: () => peZoom('fit') }, peIcon('fit')),
     h('span', { class: 'pe-zoom', id: 'pePgNo', style: 'min-width:70px' }));
-  const r1 = h('div', { class: 'pe-tr' }, ...g1s, g4, g5), r2 = h('div', { class: 'pe-tr sub' }, g2, g3, g6, g7);
+  const r1 = h('div', { class: 'pe-tr' }, ...g1s, g4, g5), r2 = h('div', { class: 'pe-tr sub' }, PE.tool === 'objdel' ? null : g8, g2, g3, g6, g7);
   if (PE.font === null) r1.append(h('span', { class: 'pe-note', title: `未找到字型檔：文字框會以圖片方式匯出。把中文字型檔（.otf 或 .ttf）放在系統資料夾的「${PE_FONT_DIR}」資料夾裡，文字就會以向量方式匯出。` }, peIcon('warn', 16), ' 無字型檔'));
   [g2, g3, g4, g5, g6, g7].forEach(g => { if (!g.children.length) g.remove(); });
   tb.append(r1, r2);
   peToolbarPage();
 }
+function peViewIndex() { // 畫面上正在看的是第幾頁（從 0 起）
+  const sc = $('#peScroll'); if (!sc) return -1;
+  const mid = sc.getBoundingClientRect().top + sc.clientHeight / 3, ps = Array.from(document.querySelectorAll('.pe-page'));
+  const k = ps.findIndex(p => p.getBoundingClientRect().bottom > mid); return k < 0 ? ps.length - 1 : k;
+}
 function peToolbarPage() {
-  const el = $('#pePgNo'), sc = $('#peScroll'); if (!el || !sc) return;
-  const mid = sc.getBoundingClientRect().top + sc.clientHeight / 3;
-  const ps = Array.from(document.querySelectorAll('.pe-page'));
-  let k = ps.findIndex(p => p.getBoundingClientRect().bottom > mid); if (k < 0) k = ps.length - 1;
-  el.textContent = `${k + 1} / ${ps.length}`;
+  const el = $('#pePgNo'); if (!el || !$('#peScroll')) return;
+  el.textContent = `${peViewIndex() + 1} / ${document.querySelectorAll('.pe-page').length}`;
 }
 function peSetTool(t) {
   if (t === 'image') { peInsertImage(); return; }
@@ -3387,8 +3459,8 @@ function pePt(e, ov) {
   return [(e.clientX - r.left) * vb.width / r.width, (e.clientY - r.top) * vb.height / r.height];
 }
 function peDelAnn() {
-  const a = peSelAnn(); if (!a) return;
-  const pg = pePage(PE.annSel.pid); pePush(); pg.anns = pg.anns.filter(x => x !== a); PE.annSel = null; peDrawAnns(pg); peToolbar();
+  const list = peSelAnns(); if (!list.length) return;
+  const pg = pePage(PE.annSel.pid); pePush(); pg.anns = pg.anns.filter(x => !list.includes(x)); PE.annSel = null; peDrawAnns(pg); peToolbar();
 }
 function peNewAnn(type, p) {
   const st = clone(PE.styles[type]), id = peId();
@@ -3404,20 +3476,39 @@ function peDown(e, pg, ov) {
   e.preventDefault();
   let onMove = null, onUp = null;
   if (t === 'select') {
+    if (peDoubleDown(e, pg)) return;
+    const add = e.shiftKey || e.ctrlKey || e.metaKey;
     const hEl = e.target.closest('[data-h]'), aEl = e.target.closest('[data-aid]');
-    let a = null, mode = null;
-    if (hEl && PE.annSel && PE.annSel.pid === pg.id) { a = peSelAnn(); mode = hEl.dataset.h; }
-    else if (aEl) { a = pg.anns.find(x => x.id === aEl.dataset.aid); mode = 'move'; PE.annSel = { pid: pg.id, aid: a.id }; }
-    else { if (PE.annSel) { const old = pePage(PE.annSel.pid); PE.annSel = null; old && peDrawAnns(old); peToolbar(); } return; }
-    if (!a) return;
-    const orig = clone(a); let pushed = false;
-    peDrawAnns(pg); peToolbar();
-    onMove = ev => {
-      const p = pePt(ev, ov), dx = p[0] - p0[0], dy = p[1] - p0[1];
-      if (!pushed) { if (Math.hypot(dx, dy) * PE.zoom < 2) return; PE.undo.push(JSON.stringify(PE.pages.map(x => x.id === pg.id ? { ...x, anns: x.anns.map(y => y.id === a.id ? orig : y) } : x))); PE.redo = []; PE.dirty = true; pushed = true; }
-      peDragAnn(a, orig, mode, p, dx, dy, ev.shiftKey); peDrawAnns(pg);
+    const cur = () => PE.annSel && PE.annSel.pid === pg.id ? PE.annSel.ids : [];
+    const show = ids => {
+      const old = PE.annSel && PE.annSel.pid !== pg.id ? pePage(PE.annSel.pid) : null;
+      peSelect(pg.id, ids); if (old) peDrawAnns(old); peDrawAnns(pg); peToolbar();
     };
-    onUp = () => { if (pushed) peToolbar(); };
+    const resize = hEl && cur().length === 1 ? hEl.dataset.h : null;
+    if (resize || (aEl && !add)) { // 拖控制點＝改大小；拖標註＝移動（選了好幾個就一起移動）
+      const id = resize ? cur()[0] : aEl.dataset.aid, was = cur().includes(id);
+      show(was ? cur() : [id]);
+      const list = peSelAnns(); if (!list.length) return;
+      const orig = list.map(clone); let pushed = false;
+      onMove = ev => {
+        const p = pePt(ev, ov), dx = p[0] - p0[0], dy = p[1] - p0[1];
+        if (!pushed) { if (Math.hypot(dx, dy) * PE.zoom < 2) return; pePush(); pushed = true; }
+        list.forEach((a, i) => peDragAnn(a, orig[i], resize || 'move', p, dx, dy, ev.shiftKey)); peDrawAnns(pg);
+      };
+      onUp = () => { if (pushed) peToolbar(); else if (!resize && was && list.length > 1) show([id]); };
+    } else { // 空白處（或按著 Shift）：拖曳＝框選，點一下＝加選／取消
+      if (!add) show([]); // 清掉原本的選取
+      let band = null;
+      onMove = ev => {
+        const p = pePt(ev, ov);
+        if (!band) { if (Math.hypot(p[0] - p0[0], p[1] - p0[1]) * PE.zoom < 5) return; band = PE.band = { pid: pg.id, x0: p0[0], y0: p0[1], x1: p[0], y1: p[1] }; }
+        band.x1 = p[0]; band.y1 = p[1]; peDrawAnns(pg);
+      };
+      onUp = () => {
+        if (band) { const ks = peAnnBand(pg, band); PE.band = null; show(add ? [...new Set([...cur(), ...ks])] : ks); }
+        else if (add && aEl) { const id = aEl.dataset.aid, c = cur(); show(c.includes(id) ? c.filter(x => x !== id) : [...c, id]); }
+      };
+    }
   } else if (t === 'objdel') {
     const o = peObjData(pg); if (!o) return;
     const add = e.shiftKey || e.ctrlKey || e.metaKey, z = PE.zoom; let band = null;
@@ -3464,7 +3555,7 @@ function peDown(e, pg, ov) {
     onMove = ev => kill(document.elementFromPoint(ev.clientX, ev.clientY));
   } else if (t === 'text') {
     const aEl = e.target.closest('[data-aid]'), hit = aEl && pg.anns.find(x => x.id === aEl.dataset.aid && x.type === 'text');
-    if (hit) { PE.annSel = { pid: pg.id, aid: hit.id }; peEditText(pg, hit); return; }
+    if (hit) { peSelect(pg.id, [hit.id]); peEditText(pg, hit); return; }
     const a = peNewAnn('text', p0); let wset = false;
     PE.draft = { pid: pg.id, ann: { ...a, type: 'rect', h: a.size * PE_LH + 2 * PE_PAD, w: 0, width: 1, dash: 'dash', color: '#3b7cf0' } };
     onMove = ev => { const p = pePt(ev, ov); if (Math.abs(p[0] - p0[0]) * PE.zoom > 4) { wset = true; const d = PE.draft.ann; d.x = Math.min(p[0], p0[0]); d.w = Math.abs(p[0] - p0[0]); a.x = d.x; a.w = Math.max(30, d.w); peDrawAnns(pg); } };
@@ -3472,7 +3563,7 @@ function peDown(e, pg, ov) {
       PE.draft = null;
       if (!wset) { const { W } = peDims(pg); a.w = Math.min(200, Math.max(60, W - a.x - 10)); }
       a.y = Math.max(0, a.y - (a.size * PE_LH) / 2 - PE_PAD);
-      pePush(); pg.anns.push(a); PE.annSel = { pid: pg.id, aid: a.id }; PE.newText = a.id; peEditText(pg, a);
+      pePush(); pg.anns.push(a); peSelect(pg.id, [a.id]); PE.newText = a.id; peEditText(pg, a);
     };
   } else if (PE_DRAW.has(t)) {
     const a = peNewAnn(t, p0); PE.draft = { pid: pg.id, ann: a };
@@ -3527,10 +3618,16 @@ function peDragAnn(a, o, mode, p, dx, dy, shift) {
   if (shift && mode.length === 2) { const m = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)); if (mode.includes('w')) x1 = x2 - m; else x2 = x1 + m; if (mode.includes('n')) y1 = y2 - m; else y2 = y1 + m; }
   a.x = Math.min(x1, x2); a.y = Math.min(y1, y2); a.w = Math.max(3, Math.abs(x2 - x1)); a.h = Math.max(3, Math.abs(y2 - y1));
 }
-function peDbl(e, pg) {
-  const aEl = e.target.closest('[data-aid]'); if (!aEl) return;
-  const a = pg.anns.find(x => x.id === aEl.dataset.aid);
-  if (a && a.type === 'text') { PE.annSel = { pid: pg.id, aid: a.id }; peEditText(pg, a); }
+// 點兩下（文字框改字、頁碼開啟設定）。按下時整層會重畫，瀏覽器的 dblclick 事件不會發生，所以自己判斷
+function peDoubleDown(e, pg) {
+  const hit = e.target.closest('[data-aid], [data-num]'), key = hit && !(e.shiftKey || e.ctrlKey || e.metaKey) ? pg.id + '|' + (hit.dataset.aid || 'num') : null, last = PE.lastDown;
+  PE.lastDown = key ? { key, t: e.timeStamp, x: e.clientX, y: e.clientY } : null;
+  if (!key || !last || last.key !== key || e.timeStamp - last.t > 450 || Math.hypot(e.clientX - last.x, e.clientY - last.y) > 6) return false;
+  PE.lastDown = null;
+  if (hit.dataset.num) { peNumDialog(pg.id); return true; }
+  const a = pg.anns.find(x => x.id === hit.dataset.aid);
+  if (!a || a.type !== 'text') return false;
+  peSelect(pg.id, [a.id]); peEditText(pg, a); return true;
 }
 function peEditText(pg, a) {
   const el = document.querySelector(`.pe-page[data-pid="${pg.id}"]`); if (!el) return;
@@ -3555,7 +3652,7 @@ function peCommitText(silent) {
   const pg = pePage(pid), a = pg && pg.anns.find(x => x.id === aid);
   const v = ta.value.replace(/\s+$/, ''); ta.remove();
   if (a) {
-    if (!v) { pg.anns = pg.anns.filter(x => x !== a); if (PE.annSel && PE.annSel.aid === aid) PE.annSel = null; if (PE.newText === aid) PE.undo.pop(); }
+    if (!v) { pg.anns = pg.anns.filter(x => x !== a); if (PE.annSel && PE.annSel.ids.includes(aid)) peSelect(PE.annSel.pid, PE.annSel.ids.filter(x => x !== aid)); if (PE.newText === aid) PE.undo.pop(); }
     else if (v !== a.text) { if (PE.newText !== aid) pePush(); a.text = v; PE.dirty = true; }
   }
   PE.newText = null;
@@ -3574,6 +3671,8 @@ document.addEventListener('keydown', e => {
     else if ((k === 'delete' || k === 'backspace') && PE.sel.size) { e.preventDefault(); peDeletePages([...PE.sel]); }
     return;
   }
+  if (mod && !e.altKey && k === 'c' && peSelAnns().length) { e.preventDefault(); peCopy(); return; }
+  if (mod && !e.altKey && k === 'v' && PE.clip) { e.preventDefault(); if (!e.repeat) pePaste(); return; }
   if ((k === 'delete' || k === 'backspace') && PE.tool === 'objdel' && PE.objSel) { e.preventDefault(); peObjDelete(); return; }
   if ((k === 'delete' || k === 'backspace') && PE.annSel) { e.preventDefault(); peDelAnn(); return; }
   if (k === 'escape') { if (PE.tool === 'objdel' && PE.objSel) { peObjClearSel(); peToolbar(); return; } if (PE.tool === 'place' || PE.tool === 'objdel') { peSetTool('select'); return; } if (PE.annSel) { const pg = pePage(PE.annSel.pid); PE.annSel = null; pg && peDrawAnns(pg); peToolbar(); } return; }
@@ -3581,6 +3680,367 @@ document.addEventListener('keydown', e => {
   if (mod && (k === '=' || k === '+')) { e.preventDefault(); peZoom(1.2); }
   if (mod && k === '-') { e.preventDefault(); peZoom(1 / 1.2); }
 });
+
+/* ---------- 複製、貼上標註 ---------- */
+document.addEventListener('pointermove', e => { PE.mouse = [e.clientX, e.clientY]; }, { passive: true });
+function peCopy(quiet) {
+  const list = peSelAnns(); if (!list.length) return false;
+  const pg = pePage(PE.annSel.pid), { W, H } = peDims(pg);
+  PE.clip = { W, H, anns: clone(list) };
+  peToolbar(); if (!quiet) toast(`已複製 ${list.length} 個（按 Ctrl+V 貼到滑鼠指著的頁面）`);
+  return true;
+}
+// 貼上的目標頁：滑鼠指著的那一頁；沒指著任何頁（例如按工具列按鈕）就用畫面上正在看的那一頁
+function peTargetPage() {
+  const el = PE.mouse && document.elementFromPoint(PE.mouse[0], PE.mouse[1]);
+  const over = el && el.closest('.pe-page'); if (over) return pePage(over.dataset.pid);
+  const k = peViewIndex(); return k < 0 ? null : PE.pages[k];
+}
+function peBounds(list) {
+  const bs = list.map(peBBox), x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y));
+  return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y };
+}
+const peShift = (a, dx, dy) => peDragAnn(a, clone(a), 'move', null, dx, dy);
+// 依剪貼簿內容產生要放到某一頁的標註：同樣大小的頁面＝同一位置；大小不同＝和最靠近的角落保持相同距離
+function pePlaced(clip, pg) {
+  const { W, H } = peDims(pg), list = clone(clip.anns), b = peBounds(list);
+  let dx = 0, dy = 0;
+  if (Math.abs(W - clip.W) > 1 || Math.abs(H - clip.H) > 1) {
+    if (b.x + b.w / 2 > clip.W / 2) dx = W - clip.W;
+    if (b.y + b.h / 2 > clip.H / 2) dy = H - clip.H;
+    dx = Math.max(-b.x, Math.min(dx, W - b.x - b.w)); dy = Math.max(-b.y, Math.min(dy, H - b.y - b.h));
+  }
+  for (const a of list) { a.id = peId(); if (dx || dy) peShift(a, dx, dy); }
+  return list;
+}
+const peRound = (k, v) => typeof v === 'number' ? Math.round(v * 10) / 10 : v;
+const peSameKey = a => JSON.stringify({ ...a, id: 0 }, peRound);
+const pePosKey = a => JSON.stringify([a.type, peBBox(a)], peRound);
+function pePaste() {
+  if (!PE.clip || PE.mode !== 'edit') return;
+  peCommitText();
+  const pg = peTargetPage(); if (!pg) return;
+  const list = pePlaced(PE.clip, pg), { W, H } = peDims(pg);
+  // 原位置已經有一模一樣位置的東西（例如貼在同一頁）：往右下錯開，到邊緣時改往反方向
+  const used = new Set(pg.anns.map(pePosKey)), b = peBounds(list);
+  const sx = b.x + b.w + 12 > W ? -1 : 1, sy = b.y + b.h + 12 > H ? -1 : 1;
+  for (let k = 0; k < 100 && list.some(a => used.has(pePosKey(a))); k++) list.forEach(a => peShift(a, 12 * sx, 12 * sy));
+  pePush(); pg.anns.push(...list);
+  if (PE.tool !== 'select') peSetTool('select');
+  const old = PE.annSel && PE.annSel.pid !== pg.id ? pePage(PE.annSel.pid) : null;
+  peSelect(pg.id, list.map(a => a.id)); if (old) peDrawAnns(old); peDrawAnns(pg); peToolbar();
+  toast(`已貼到第 ${PE.pages.indexOf(pg) + 1} 頁`);
+}
+// 「2-10」「1,3,5-8」→ 頁面索引（從 0 起）；回傳 { list } 或 { error }
+function peParsePages(str, n) {
+  const t = String(str || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[，、；;]/g, ',').replace(/[～~－—–‒至到]/g, '-').replace(/\s*-\s*/g, '-').trim();
+  if (!t || t === '全部') return t ? { list: Array.from({ length: n }, (_, i) => i) } : { error: '請輸入頁數' };
+  const set = new Set();
+  for (const part of t.split(/[,\s]+/).filter(Boolean)) {
+    const m = part.match(/^(\d+)(?:-(\d+))?$/);
+    if (!m) return { error: `看不懂「${part}」，請用 2-10 或 1,3,5-8 這種寫法` };
+    const a = +m[1], b = m[2] ? +m[2] : a;
+    if (a < 1 || b > n || a > b) return { error: `「${part}」超出範圍（目前共 ${n} 頁）` };
+    for (let i = a; i <= b; i++) set.add(i - 1);
+  }
+  return set.size ? { list: [...set].sort((a, b) => a - b) } : { error: '請輸入頁數' };
+}
+function peRangeStr(list) { // [0,1,2,4] → "1-3,5"
+  const out = [];
+  for (let i = 0; i < list.length; i++) { let j = i; while (list[j + 1] === list[j] + 1) j++; out.push(i === j ? String(list[i] + 1) : `${list[i] + 1}-${list[j] + 1}`); i = j; }
+  return out.join(',');
+}
+async function pePasteMany() {
+  peCommitText();
+  if (!peCopy(true) && !PE.clip) return; // 有選取就貼選取的，否則貼剛剛複製的
+  const clip = PE.clip, n = PE.pages.length, ticked = PE.pages.map((p, i) => PE.sel.has(p.id) ? i : -1).filter(i => i >= 0);
+  const picked = ticked.length > 1 ? ticked : []; // 整理畫面打勾 2 頁以上才自動帶入
+  const all = h('input', { type: 'radio', name: 'pePm', checked: !picked.length }), part = h('input', { type: 'radio', name: 'pePm', checked: !!picked.length });
+  const inp = h('input', { type: 'text', class: 'pe-range', value: peRangeStr(picked), placeholder: '例：2-10 或 1,3,5-8', spellcheck: 'false' });
+  const err = h('div', { class: 'pe-err' });
+  inp.addEventListener('input', () => { part.checked = true; err.textContent = ''; });
+  const body = h('div', {},
+    h('p', { style: 'margin-top:0' }, `把 ${clip.anns.length} 個標註貼到下列頁面的相同位置：`),
+    h('div', { class: 'pe-scope' }, h('label', {}, all, `全部 ${n} 頁`), h('label', {}, part, '指定頁面', inp)),
+    err, h('p', { class: 'muted' }, '已經有相同內容的頁面（例如原本那一頁）會自動略過。紙張大小不同時，以最靠近的角落為準。'));
+  let r;
+  for (;;) {
+    if (!await modal('貼到多頁', body, [{ label: '取消', value: false }, { label: '貼上', value: true, primary: true }])) return;
+    r = all.checked ? { list: PE.pages.map((_, i) => i) } : peParsePages(inp.value, n);
+    if (r.list) break;
+    err.textContent = r.error;
+  }
+  const todo = [];
+  for (const i of r.list) {
+    const pg = PE.pages[i], have = new Set(pg.anns.map(peSameKey));
+    const add = pePlaced(clip, pg).filter(a => !have.has(peSameKey(a)));
+    if (add.length) todo.push([pg, add]);
+  }
+  if (todo.length) { pePush(); for (const [pg, add] of todo) { pg.anns.push(...add); peDrawAnns(pg); } peToolbar(); }
+  const skip = r.list.length - todo.length;
+  toast(todo.length ? `已貼到 ${todo.length} 頁${skip ? `（${skip} 頁原本就有，略過）` : ''}，Ctrl+Z 可復原` : '這些頁面原本就有相同內容，沒有新增', 4000);
+}
+
+/* ---------- 批次頁碼及圖名 ---------- */
+// 頁面上的 pg.num = { g: 批次編號, name: 這一頁的圖名, 其餘＝整批共用的格式與位置 }。號碼不存起來，依目前頁面順序即時算出。
+const PE_NUM_DEF = { prefix: 'F-', start: 1, digits: 2, total: false, size: 14, color: '#d4202c', bold: false, border: false, bcolor: '#d4202c', bg: false, pos: { h: 'l', v: 'b', dx: 30, dy: 20 } };
+const peNumCodeOf = (c, i, count) => { const f = v => String(v).padStart(c.digits, '0'); return c.prefix + f(c.start + i) + (c.total ? '/' + f(c.start + count - 1) : ''); };
+const peNumJoin = (code, name) => [code, String(name || '').trim()].filter(Boolean).join(' ');
+function peNumCode(pg) {
+  const list = PE.pages.filter(p => p.num && p.num.g === pg.num.g);
+  return peNumCodeOf(pg.num, Math.max(0, list.indexOf(pg)), list.length);
+}
+const peNumText = pg => peNumJoin(peNumCode(pg), pg.num.name);
+// 依頁面大小把「靠哪個角落、距離多少」換成實際位置，做成一個文字框
+function peNumBox(c, text, W, H) {
+  const w = Math.min(W, Math.ceil(peMeasure(text, c.size, c.bold) * 1.02) + 2 * PE_PAD + 3);
+  const a = { id: 'num', type: 'text', text, w, x: 0, y: 0, size: c.size, color: c.color, bold: c.bold, italic: false, underline: false, align: { l: 'left', c: 'center', r: 'right' }[c.pos.h],
+    fill: c.bg ? '#ffffff' : null, border: c.border, bcolor: c.bcolor, width: 1, dash: 'solid' };
+  const th = peTextH(a), p = c.pos;
+  const x = p.h === 'l' ? p.dx : p.h === 'r' ? W - p.dx - w : W / 2 + p.dx - w / 2;
+  const y = p.v === 't' ? p.dy : H - p.dy - th;
+  a.x = Math.max(0, Math.min(x, W - w)); a.y = Math.max(0, Math.min(y, H - th));
+  return a;
+}
+function peNumAnn(pg) {
+  if (!pg.num) return null;
+  const { W, H } = peDims(pg);
+  return peNumBox(pg.num, peNumText(pg), W, H);
+}
+// 拖到的位置 → 以最靠近的角落記錄（接近左右正中間時記成置中）
+function peNumPos(x, y, w, th, W, H) {
+  const cx = x + w / 2, mid = Math.abs(cx - W / 2) < W * 0.025;
+  const hh = mid ? 'c' : cx < W / 2 ? 'l' : 'r', v = y + th / 2 < H / 2 ? 't' : 'b';
+  return { h: hh, v, dx: pf(hh === 'c' ? 0 : hh === 'l' ? x : W - x - w), dy: pf(v === 't' ? y : H - y - th) };
+}
+function peParseTsv(text) { // Excel 複製出來的內容：定位點分欄、換行分列，含換行的儲存格會用引號包住
+  const rows = [[]]; let cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"' && !cell) q = true;
+    else if (c === '\t') { rows[rows.length - 1].push(cell); cell = ''; }
+    else if (c === '\n') { rows[rows.length - 1].push(cell); cell = ''; rows.push([]); }
+    else if (c !== '\r') cell += c;
+  }
+  rows[rows.length - 1].push(cell);
+  while (rows.length && rows[rows.length - 1].every(v => !v.trim())) rows.pop();
+  return rows;
+}
+async function peNumDialog(focusPid) {
+  if (!PE.pages.length || $('.pe-numdlg')) return;
+  peCommitText();
+  try { await peLibs(); await peLoadFont(); } catch (e) { toast('PDF 元件載入失敗：' + e.message, 6000); return; }
+  const n = PE.pages.length, indexOf = id => PE.pages.findIndex(p => p.id === id);
+  const groups = [...new Set(PE.pages.filter(p => p.num).map(p => p.num.g))];
+  const members = g => PE.pages.map((p, i) => p.num && p.num.g === g ? i : -1).filter(i => i >= 0);
+  const names = new Map(PE.pages.map(p => [p.id, p.num ? p.num.name : '']));
+  const ticked = PE.mode === 'grid' ? PE.pages.map((p, i) => PE.sel.has(p.id) ? i : -1).filter(i => i >= 0) : [];
+  const picked = ticked.length > 1 ? ticked : []; // 打勾 2 頁以上才自動帶入
+  const free = PE.pages.map((p, i) => p.num ? -1 : i).filter(i => i >= 0);
+  let gid, cfg, range, curPid;
+  const load = (g, initRange) => {
+    gid = g;
+    const src = g ? PE.pages[members(g)[0]].num : { ...PE_NUM_DEF, ...ls.get('peNum', {}) };
+    cfg = {}; for (const k of Object.keys(PE_NUM_DEF)) cfg[k] = clone(src[k] != null ? src[k] : PE_NUM_DEF[k]);
+    range = initRange || (g ? members(g) : free.length ? free : PE.pages.map((_, i) => i));
+  };
+  const focus = focusPid && pePage(focusPid);
+  if (focus && focus.num) load(focus.num.g);
+  else if (picked.length) { const g = PE.pages[picked[0]].num && PE.pages[picked[0]].num.g; if (g && picked.every(i => PE.pages[i].num && PE.pages[i].num.g === g)) load(g); else load(null, picked); }
+  else if (groups.length && !free.length) load(groups[0]);
+  else load(null);
+  curPid = focus && range.includes(indexOf(focus.id)) ? focus.id : PE.pages[range[0]].id;
+
+  const ov = h('div', { class: 'overlay pe-numdlg' });
+  const tabs = h('div', { class: 'pe-ntabs' }), form = h('div', { class: 'pe-nform' }), list = h('div', { class: 'pe-nlist' });
+  const err = h('div', { class: 'pe-err' }), warn = h('div', { class: 'pe-nwarn' }), ft = h('div', { class: 'ft' });
+  const stage = h('div', { class: 'pe-nstage' }), zoomC = h('canvas', { class: 'pe-nzoom', width: 480, height: 110 }), where = h('div', { class: 'muted pe-nwhere' });
+  const close = () => { ov.remove(); };
+  let rangeOk = true;
+
+  /* ----- 右邊：預覽與拖曳定位 ----- */
+  let pv = null, pvSeq = 0; // { pid, W, H, s, canvas, big, bs, box }
+  const curText = () => { const k = range.indexOf(indexOf(curPid)); return peNumJoin(peNumCodeOf(cfg, Math.max(0, k), range.length), names.get(curPid)); };
+  function drawLabel() {
+    if (!pv || pv.pid !== curPid) return;
+    const pg = pePage(curPid), { W, H, s } = pv, box = peNumBox(cfg, curText(), W, H), th = peTextH(box);
+    pv.box = { ...box, th };
+    const m = 4 / s, fw = Math.max(box.w, 24 / s), fh = Math.max(th, 14 / s);
+    const frame = `<rect class="pe-nframe" x="${pf(box.x + box.w / 2 - fw / 2 - m)}" y="${pf(box.y + th / 2 - fh / 2 - m)}" width="${pf(fw + 2 * m)}" height="${pf(fh + 2 * m)}" stroke-width="${pf(1.5 / s)}" stroke-dasharray="${pf(5 / s)} ${pf(3 / s)}"/>`;
+    pv.svg.innerHTML = pg.anns.map(a => peAnnSvg(a, s, false)).join('') + peAnnSvg(box, s, false, 'class="pe-num"') + frame;
+    // 放大圖：頁碼附近的實際樣子
+    const g = zoomC.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, zoomC.width, zoomC.height);
+    const vw = Math.max(box.w + 40, th * zoomC.width / zoomC.height * 2.2), vh = vw * zoomC.height / zoomC.width, k = zoomC.width / vw;
+    const vx = Math.max(0, Math.min(box.x + box.w / 2 - vw / 2, W - vw)), vy = Math.max(0, Math.min(box.y + th / 2 - vh / 2, H - vh));
+    if (pv.big) g.drawImage(pv.big, vx * pv.bs, vy * pv.bs, vw * pv.bs, vh * pv.bs, 0, 0, zoomC.width, zoomC.height);
+    g.save(); g.scale(k, k); g.translate(-vx, -vy);
+    for (const p of peParts(box)) {
+      const path = new Path2D(p.d);
+      if (p.fill) { g.fillStyle = p.color || box.color; g.fill(path); } else { g.strokeStyle = p.color || box.color; g.lineWidth = box.width; g.stroke(path); }
+    }
+    g.fillStyle = box.color; g.textBaseline = 'alphabetic'; g.font = `${box.bold ? 'bold ' : ''}${box.size}px ${PE_FONT_STACK}`;
+    peTextLines(box).forEach((l, i) => g.fillText(l, peLineX(box, l), peBaseY(box, i)));
+    g.restore();
+    const cm = v => (v / 72 * 2.54).toFixed(1), p = cfg.pos;
+    where.textContent = `位置：${p.h === 'c' ? '左右置中' : (p.h === 'l' ? '距左邊 ' : '距右邊 ') + cm(p.dx) + ' 公分'}，${p.v === 't' ? '距上緣 ' : '距下緣 '}${cm(p.dy)} 公分（其他頁相同）`;
+  }
+  async function drawStage() {
+    const pg = pePage(curPid), { W, H } = peDims(pg), seq = ++pvSeq;
+    const maxW = Math.max(240, (stage.clientWidth || 480) - 20), maxH = Math.max(200, Math.min(520, window.innerHeight - 430));
+    const s = Math.min(maxW / W, maxH / H), dpr = window.devicePixelRatio || 1;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'pe-ov pe-nov');
+    const canvas = h('canvas', {}), page = h('div', { class: 'pe-npage', style: `width:${Math.round(W * s)}px;height:${Math.round(H * s)}px` }, canvas, svg);
+    stage.innerHTML = ''; stage.append(h('div', { class: 'pe-ncap' }, `預覽：第 ${indexOf(pg.id) + 1} 頁（把紅色頁碼拖到想要的位置）`), page);
+    pv = { pid: pg.id, W, H, s, svg, big: null, bs: 1, box: null };
+    const me = pv;
+    svg.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || !me.box) return; e.preventDefault();
+      const pt = ev => { const r = svg.getBoundingClientRect(); return [(ev.clientX - r.left) * W / r.width, (ev.clientY - r.top) * H / r.height]; };
+      const p0 = pt(e), b = me.box, slack = 8 / s;
+      const on = p0[0] >= b.x - slack && p0[0] <= b.x + b.w + slack && p0[1] >= b.y - slack && p0[1] <= b.y + b.th + slack;
+      const off = on ? [p0[0] - b.x, p0[1] - b.y] : [b.w / 2, b.th / 2]; // 點在別處＝直接移過去
+      const move = ev => { const p = pt(ev), x = Math.max(0, Math.min(p[0] - off[0], W - me.box.w)), y = Math.max(0, Math.min(p[1] - off[1], H - me.box.th)); cfg.pos = peNumPos(x, y, me.box.w, me.box.th, W, H); drawLabel(); };
+      if (!on) move(e);
+      svg.setPointerCapture(e.pointerId);
+      const up = () => { svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up); };
+      svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+    });
+    drawLabel();
+    try {
+      const bs = Math.min(3, 3200 / Math.max(W, H));
+      const big = await peSchedule(() => peRenderTo(document.createElement('canvas'), pg, bs));
+      if (seq !== pvSeq) return;
+      canvas.width = Math.round(W * s * dpr); canvas.height = Math.round(H * s * dpr);
+      const g = canvas.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, canvas.width, canvas.height);
+      me.big = big; me.bs = big.width / W; drawLabel();
+    } catch (e) { console.error(e); }
+  }
+  const setCur = pid => {
+    if (pid === curPid && pv && pv.pid === pid) return;
+    curPid = pid;
+    list.querySelectorAll('.pe-nrow').forEach(r => r.classList.toggle('on', r.dataset.pid === pid));
+    drawStage();
+  };
+
+  /* ----- 左邊：每一頁的圖名清單 ----- */
+  function refreshCodes() {
+    list.querySelectorAll('.pe-nrow').forEach((r, k) => { r.querySelector('.code').textContent = peNumCodeOf(cfg, k, range.length); });
+    drawLabel();
+  }
+  function buildList() {
+    list.innerHTML = '';
+    range.forEach((ix, k) => {
+      const pg = PE.pages[ix], th = h('span', { class: 'th' });
+      peThumb(pg, 64).then(src => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); th.append(c); }).catch(() => {});
+      const inp = h('input', { type: 'text', class: 'nm', value: names.get(pg.id) || '', placeholder: '圖名（例：火警系統昇位圖）', spellcheck: 'false' });
+      inp.addEventListener('input', () => { names.set(pg.id, inp.value); if (curPid === pg.id) drawLabel(); });
+      inp.addEventListener('focus', () => setCur(pg.id));
+      inp.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        if (e.isComposing) return; e.preventDefault();
+        const all = list.querySelectorAll('input.nm'), nx = all[k + (e.key === 'ArrowUp' ? -1 : 1)]; if (nx) { nx.focus(); nx.select(); }
+      });
+      inp.addEventListener('paste', e => { // 從 Excel 複製一整欄：由這一格往下填
+        const text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+        if (!/[\r\n\t]/.test(text)) return;
+        e.preventDefault();
+        const esc1 = cfg.prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), dup = cfg.prefix ? new RegExp(`^${esc1}\\d+(/\\d+)?\\s*`) : null;
+        const vals = peParseTsv(text).map(r => { const c = r.map(v => v.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean); const v = c.length ? c[c.length - 1] : ''; return dup ? v.replace(dup, '') : v; });
+        const inputs = list.querySelectorAll('input.nm');
+        vals.forEach((v, j) => { const i = k + j; if (i >= range.length) return; names.set(PE.pages[range[i]].id, v); inputs[i].value = v; });
+        drawLabel();
+        const extra = vals.length - (range.length - k);
+        toast(extra > 0 ? `已填入 ${range.length - k} 頁；多出的 ${extra} 列沒有使用` : `已填入 ${vals.length} 頁的圖名`, 3500);
+      });
+      const row = h('div', { class: 'pe-nrow' + (pg.id === curPid ? ' on' : ''), 'data-pid': pg.id, onclick: () => setCur(pg.id) },
+        h('span', { class: 'pg' }, `第 ${ix + 1} 頁`), th, h('b', { class: 'code' }, peNumCodeOf(cfg, k, range.length)), inp);
+      list.append(row);
+    });
+  }
+  function refreshWarn() {
+    const moved = range.filter(i => PE.pages[i].num && PE.pages[i].num.g !== gid);
+    warn.textContent = moved.length ? `第 ${peRangeStr(moved)} 頁原本屬於另一批頁碼，套用後會改用這一批的設定。` : '';
+  }
+
+  /* ----- 左上：設定 ----- */
+  function buildForm() {
+    form.innerHTML = '';
+    const rg = h('input', { type: 'text', class: 'pe-range', value: peRangeStr(range), placeholder: '例：2-10 或 1,3,5-8', spellcheck: 'false' });
+    const setRange = r => {
+      rangeOk = !!r.list; err.textContent = r.error || ''; if (!r.list) return;
+      range = r.list; if (!range.includes(indexOf(curPid))) curPid = PE.pages[range[0]].id;
+      buildList(); refreshWarn(); drawStage();
+    };
+    rg.addEventListener('input', () => setRange(peParsePages(rg.value, n)));
+    const txt = h('input', { type: 'text', class: 'pe-nprefix', value: cfg.prefix, spellcheck: 'false' });
+    txt.addEventListener('input', () => { cfg.prefix = txt.value; refreshCodes(); });
+    const st = h('input', { type: 'number', class: 'pe-nstart', min: 0, max: 99999, step: 1, value: cfg.start });
+    st.addEventListener('input', () => { cfg.start = Math.max(0, Math.floor(+st.value || 0)); refreshCodes(); });
+    const dg = h('select', { class: 'pe-ndigits' }, [[1, '1'], [2, '01'], [3, '001']].map(([v, t]) => h('option', { value: v, selected: v === cfg.digits }, t)));
+    dg.addEventListener('change', () => { cfg.digits = +dg.value; refreshCodes(); });
+    const chk = (k, label) => { const c = h('input', { type: 'checkbox', checked: cfg[k], 'data-k': k }); c.addEventListener('change', () => { cfg[k] = c.checked; refreshCodes(); }); return h('label', { class: 'pe-nchk' }, c, label); };
+    const sz = h('input', { type: 'number', class: 'pe-nsize', min: 5, max: 200, step: 1, value: cfg.size });
+    sz.addEventListener('input', () => { const v = +sz.value; if (v >= 5 && v <= 200) { cfg.size = v; drawLabel(); } });
+    const colors = h('span', { class: 'pe-ncolors' });
+    const paint = () => {
+      colors.innerHTML = '';
+      const set = c => { cfg.color = c; cfg.bcolor = c; paint(); drawLabel(); };
+      colors.append(...PE_COLORS.map(c => h('button', { type: 'button', class: 'pe-sw' + (cfg.color.toLowerCase() === c ? ' on' : ''), style: `background:${c}`, title: '顏色', onclick: () => set(c) })),
+        h('input', { type: 'color', class: 'pe-cc', title: '其他顏色', value: cfg.color, onchange: e => set(e.target.value) }));
+    };
+    paint();
+    form.append(
+      h('div', { class: 'pe-nline' }, h('b', {}, '套用頁面'), rg, h('button', { type: 'button', class: 'btn', onclick: () => { rg.value = peRangeStr(PE.pages.map((_, i) => i)); setRange(peParsePages(rg.value, n)); } }, '全部'), h('span', { class: 'muted' }, `共 ${n} 頁；封面不編號就從 2 開始`)),
+      h('div', { class: 'pe-nline' }, h('b', {}, '號碼'), h('span', {}, '前面文字'), txt, h('span', {}, '起始'), st, h('span', {}, '位數'), dg, chk('total', '顯示總頁數')),
+      h('div', { class: 'pe-nline' }, h('b', {}, '外觀'), h('span', {}, '字大小'), sz, colors, chk('bold', '粗體'), chk('border', '外框'), chk('bg', '白色底色')));
+  }
+  function buildTabs() {
+    tabs.innerHTML = '';
+    if (!groups.length) { tabs.style.display = 'none'; return; }
+    const sw = g => { load(g); curPid = PE.pages[range[0]].id; rangeOk = true; err.textContent = ''; buildAll(); };
+    tabs.append(...groups.map(g => { const m = members(g), c = PE.pages[m[0]].num; return h('button', { type: 'button', class: gid === g ? 'on' : '', onclick: () => sw(g) }, `${c.prefix || '（無前面文字）'}　第 ${peRangeStr(m)} 頁`); }),
+      h('button', { type: 'button', class: 'add' + (!gid ? ' on' : ''), onclick: () => sw(null) }, '＋ 新增一批'));
+  }
+  function buildFt() {
+    ft.innerHTML = '';
+    const remove = async only => {
+      const cnt = PE.pages.filter(p => p.num && (!only || p.num.g === only)).length;
+      ov.style.display = 'none';
+      const ok = await confirmBox('刪除頁碼', `要刪除 ${cnt} 頁上的頁碼與圖名嗎？（其他標註不受影響，Ctrl+Z 可復原）`, '刪除');
+      ov.style.display = ''; if (!ok) return;
+      pePush(); for (const p of PE.pages) if (p.num && (!only || p.num.g === only)) delete p.num;
+      close(); peRender(); toast(`已刪除 ${cnt} 頁的頁碼`);
+    };
+    ft.append(...[
+      gid ? h('button', { type: 'button', class: 'btn pe-ndel', onclick: () => remove(gid) }, '刪除這批頁碼') : null,
+      groups.length > 1 ? h('button', { type: 'button', class: 'btn pe-ndel', onclick: () => remove(null) }, '全部刪除') : null,
+      h('span', { class: 'pe-sp' }),
+      h('button', { type: 'button', class: 'btn', onclick: close }, '取消'),
+      h('button', { type: 'button', class: 'btn primary', onclick: apply }, '套用')].filter(Boolean));
+  }
+  function apply() {
+    if (!rangeOk) return;
+    const g = gid || peId();
+    pePush();
+    for (const p of PE.pages) if (p.num && p.num.g === g) delete p.num;
+    for (const i of range) { const p = PE.pages[i]; p.num = { g, name: (names.get(p.id) || '').trim(), ...clone(cfg) }; }
+    const { start, ...keep } = cfg; ls.set('peNum', keep);
+    const y = $('#peScroll') ? $('#peScroll').scrollTop : 0;
+    close(); peRender(); if ($('#peScroll')) $('#peScroll').scrollTop = y;
+    toast(`已在 ${range.length} 頁插入頁碼（點「頁碼」可再修改；Ctrl+Z 可復原）`, 4000);
+  }
+  function buildAll() { buildTabs(); buildForm(); buildList(); buildFt(); refreshWarn(); drawStage(); }
+
+  ov.append(h('div', { class: 'modal pe-nmodal' }, h('div', { class: 'hd' }, '批次頁碼及圖名'),
+    h('div', { class: 'bd' }, tabs, h('div', { class: 'pe-ncols' },
+      h('div', { class: 'pe-nleft' }, form, err, warn, h('div', { class: 'muted pe-nhint' }, '圖名可以從 Excel 複製一整欄：點第一頁的圖名欄，按 Ctrl+V。'), list),
+      h('div', { class: 'pe-nright' }, stage, h('div', { class: 'pe-ncap' }, '放大看'), zoomC, where))), ft));
+  document.body.append(ov);
+  buildAll();
+}
 
 /* ---------- 原有物件（圖片）：從頁面內容找出位置、刪除 ---------- */
 // 圖片的識別碼＝它在內容裡是第幾個「畫圖片／子圖層」指令，子圖層裡的用「5.2」表示。偵測與刪除用同一套解析，結果一定對得上。
@@ -4701,7 +5161,8 @@ async function peTextPng(out, a) {
 }
 async function peDrawOn(out, page, pg, H) {
   const L = PDFLib;
-  for (const a of pg.anns) {
+  const num = peNumAnn(pg); // 號碼依整份目前的順序（只匯出部分頁面時也和畫面一樣）
+  for (const a of num ? [...pg.anns, num] : pg.anns) {
     if (a.type === 'img') { await peDrawImg(out, page, a, H); continue; }
     const dash = peDashArr(a.dash, a.width);
     for (const p of peParts(a)) {
@@ -4758,7 +5219,7 @@ async function peBuildPdf(progress, opt = {}) {
       if (pg.del && pg.del.length) peStripImages(out, page, pg.del);
       if (pg.noAnn) page.node.delete(L.PDFName.of('Annots'));
     }
-    if (!pg.anns.length) continue;
+    if (!pg.anns.length && !pg.num) continue;
     const rotNow = (!pg.src || isR) ? 0 : t;
     const box = (!pg.src || isR) ? { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() } : page.getCropBox();
     // 把原本的頁面內容包起來，避免原內容殘留的座標設定影響標註位置
@@ -4921,7 +5382,7 @@ function viewHelp(main) {
 <li>系統會在案件資料夾產出所有 Word 檔（含「圖審所需文件」）和 <span class="kbd">${CASE_FILE}</span>（案件紀錄）。資料還不齊時，可以先按「存檔」，之後到「我的案件」繼續填。</li>
 <li>列印、用印後掃描，每份文件存成一個 PDF。</li>
 <li><b>掃描檔改名</b>：選案件資料夾 → 選掃描檔資料夾 → 逐一預覽並選擇對應文件 → 「改名並存放」。</li>
-<li><b>PDF 編輯</b>：到「④ PDF 編輯」加入（或拖進）多個 PDF → 拖曳縮圖調整順序、旋轉、刪除 → 切到「編輯」加上文字框、框線、圓圈、雲朵線、箭頭、手寫；要刪掉 PDF 上本來就有的文字、線條、圖片，用「刪原有物件」點選或拖曳框選後按 Delete → 「匯出」。勾選「同時存編輯紀錄」可以之後再打開繼續修改。中文字型檔放在系統資料夾的「字型」資料夾。</li>
+<li><b>PDF 編輯</b>：到「④ PDF 編輯」加入（或拖進）多個 PDF → 拖曳縮圖調整順序、旋轉、刪除 → 切到「編輯」加上文字框、框線、圓圈、雲朵線、箭頭、手寫；要刪掉 PDF 上本來就有的文字、線條、圖片，用「刪原有物件」點選或拖曳框選後按 Delete。畫上去的東西可拖曳框選、Ctrl+C／Ctrl+V 複製貼上，或「貼到多頁」；每頁的圖號與圖名按「頁碼」整批插入 → 「匯出」。勾選「同時存編輯紀錄」可以之後再打開繼續修改。中文字型檔放在系統資料夾的「字型」資料夾。</li>
 <li><b>臨時多一份文件</b>：在「文件產出」按「➕ 加入其他文件」，從其他文件資料庫打勾加入。要把新的 Word 變成模板，到「模板與版本」按「✨ 自訂模板」，用滑鼠選取文字、選欄位、按「換成欄位」，最後取名儲存。</li>
 <li><b>設計人、監造人、裝置人</b>：監造人、裝置人預設「同設計人」，不同人時把勾拿掉再填（模板要用 {監造人證書字號}、{裝置人姓名} 這類標記）。</li>
 <li><b>發現資料填錯</b>：到「③ 我的案件」找到案件 → 「打開修正」→ 改好資料 → 按「重新產出」。程式會列出改了什麼、影響哪幾份文件，只重新產出那幾份，舊檔備份在案件資料夾的「_舊版」。</li>

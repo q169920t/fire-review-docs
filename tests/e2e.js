@@ -693,6 +693,170 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.click('nav button:has-text("文件產出")'); await sleep(300);
   }
 
+  // 5g. v2.7：多選、複製貼上、貼到多頁、批次頁碼及圖名
+  {
+    const { execFileSync } = require('child_process');
+    const shot = async n => { if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, n + '.png') }); };
+    const check27 = (n, ok, extra) => check('PDF 編輯 v2.7：' + n, ok, extra);
+    await page.click('nav button:has-text("PDF 編輯")'); await sleep(300);
+    if (await page.isVisible('#peReset')) { await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary'); }
+    await page.waitForSelector('.pe-empty');
+    let fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("選擇 PDF 檔")');
+    await (await fc).setFiles([path.join(W, 'pdf/A.pdf'), path.join(W, 'pdf/B.pdf')]);
+    await page.waitForFunction(() => PE.pages.length === 3, null, { timeout: 20000 });
+    await page.dblclick('.pe-card >> nth=0'); await page.waitForSelector('.pe-page'); await sleep(300);
+    await page.evaluate(() => { PE.zoom = 0.8; PE.scrollTo = PE.pages[0].id; peRender(); }); await sleep(800);
+    const z = 0.8;
+    const at = async (i, x, y) => { await page.evaluate(([i, y]) => { const sc = document.querySelector('#peScroll'), el = document.querySelectorAll('.pe-page')[i]; const top = el.offsetTop + y * PE.zoom; if (top < sc.scrollTop + 60 || top > sc.scrollTop + sc.clientHeight - 120) sc.scrollTop = Math.max(0, top - 250); }, [i, y]); await sleep(120);
+      const b = await (await page.$(`.pe-page >> nth=${i} >> .pe-ov`)).boundingBox(); return [b.x + x * z, b.y + y * z]; };
+    const drag = async (i, x1, y1, x2, y2) => { const a = await at(i, x1, y1); await page.mouse.move(...a); await page.mouse.down(); const b = [a[0] + (x2 - x1) * z, a[1] + (y2 - y1) * z]; await page.mouse.move(...b, { steps: 6 }); await page.mouse.up(); await sleep(150); };
+    const clickAt = async (i, x, y) => { const p = await at(i, x, y); await page.mouse.click(...p); await sleep(150); };
+    await page.click('.pe-tb [data-tool="rect"]'); await drag(0, 100, 200, 200, 260);
+    await page.click('.pe-tb [data-tool="line"]'); await drag(0, 100, 290, 220, 320);
+    await page.click('.pe-tb [data-tool="text"]'); await clickAt(0, 300, 230); await page.waitForSelector('.pe-ta'); await page.keyboard.type('本次申請範圍'); await page.keyboard.press('Escape'); await sleep(150);
+    await page.click('.pe-tb [data-tool="select"]');
+    const sel = () => page.evaluate(() => PE.annSel ? PE.annSel.ids.length : 0);
+    const anns = i => page.evaluate(i => PE.pages[i].anns.map(a => ({ type: a.type, ...peBBox(a) })), i);
+    check27('一開始沒有可貼上的內容', await page.isDisabled('#pePaste'));
+    await clickAt(0, 40, 40); check27('點空白處取消選取', await sel() === 0 && await page.isDisabled('#peCopy'));
+    await drag(0, 60, 160, 520, 360);
+    check27('拖曳框選到 3 個標註', await sel() === 3 && (await page.$$('.pe-page >> nth=0 >> .pe-multi')).length === 3);
+    await shot('multi');
+    await page.keyboard.down('Shift'); await clickAt(0, 150, 230); await page.keyboard.up('Shift');
+    check27('Shift 點選取消其中一個', await sel() === 2);
+    await page.keyboard.down('Shift'); await clickAt(0, 150, 230); await page.keyboard.up('Shift');
+    check27('Shift 再點一次加選回來', await sel() === 3);
+    const o0 = await anns(0); await drag(0, 150, 230, 180, 250); const o1 = await anns(0);
+    check27('拖一個，選取的全部一起移動', o1.every((a, k) => Math.abs(a.x - o0[k].x - 30) < 1 && Math.abs(a.y - o0[k].y - 20) < 1) && await sel() === 3, JSON.stringify(o1));
+    await page.keyboard.press('Control+z'); await sleep(200);
+    check27('復原一次移動', JSON.stringify(await anns(0)) === JSON.stringify(o0));
+    await drag(0, 60, 160, 520, 360); await page.keyboard.press('Control+c'); await sleep(150);
+    check27('Ctrl+C 後貼上按鈕可用', !(await page.isDisabled('#pePaste')));
+    { const p = await at(0, 400, 500); await page.mouse.move(...p); } await page.keyboard.press('Control+v'); await sleep(300);
+    let a = await anns(0);
+    check27('貼在同一頁：往右下錯開 12', a.length === 6 && a.slice(3).every((b, k) => Math.abs(b.x - o0[k].x - 12) < .1 && Math.abs(b.y - o0[k].y - 12) < .1) && await sel() === 3, JSON.stringify(a.slice(3)));
+    await page.keyboard.press('Control+v'); await sleep(300); a = await anns(0);
+    check27('連續貼上再錯開', a.length === 9 && Math.abs(a[6].x - o0[0].x - 24) < .1);
+    await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); await sleep(300);
+    { const p = await at(1, 400, 500); await page.mouse.move(...p); } await page.keyboard.press('Control+v'); await sleep(300);
+    check27('貼到滑鼠指著的另一頁：位置相同', JSON.stringify(await anns(1)) === JSON.stringify(o0), JSON.stringify(await anns(1)));
+    // 貼到多頁
+    await page.click('#pePasteMany'); await page.waitForSelector('.modal .hd:has-text("貼到多頁")');
+    await page.fill('.modal .pe-range', '2-9'); await page.click('.modal .btn.primary'); await sleep(200);
+    check27('貼到多頁：超出範圍會提醒', (await page.textContent('.modal .pe-err')).includes('超出範圍'));
+    await page.check('.modal input[name=pePm] >> nth=0'); await page.click('.modal .btn.primary'); await sleep(300);
+    const cnt = await page.evaluate(() => PE.pages.map(p => p.anns.length));
+    check27('貼到全部頁面，已經有的頁面略過', cnt.join() === '3,3,3', cnt.join());
+    const inPage = await page.evaluate(() => { const { W, H } = peDims(PE.pages[2]); return PE.pages[2].anns.every(a => { const b = peBBox(a); return b.x >= 0 && b.y >= 0 && b.x + b.w <= W + .1 && b.y + b.h <= H + .1; }); });
+    check27('不同大小的頁面貼上後仍在頁面內', inPage);
+    await page.keyboard.press('Control+z'); await sleep(300);
+    check27('貼到多頁可一次復原', (await page.evaluate(() => PE.pages.map(p => p.anns.length))).join() === '3,3,0');
+    // 多選刪除
+    await drag(1, 60, 160, 520, 360); await page.keyboard.press('Delete'); await sleep(200);
+    check27('Delete 一次刪除選取的多個', (await anns(1)).length === 0 && (await anns(0)).length === 3);
+    // 打字時 Ctrl+C/V 是一般文字複製，不會貼出標註
+    await page.click('.pe-tb [data-tool="text"]'); await clickAt(1, 100, 600); await page.waitForSelector('.pe-ta'); await page.keyboard.type('ABC'); await page.keyboard.press('Control+a'); await page.keyboard.press('Control+c'); await page.keyboard.press('End'); await page.keyboard.press('Control+v'); await page.keyboard.press('Escape'); await sleep(200);
+    check27('打字中的 Ctrl+C／V 仍是文字複製貼上', await page.evaluate(() => PE.pages[1].anns.length === 1 && PE.pages[1].anns[0].text === 'ABCABC'), await page.evaluate(() => JSON.stringify(PE.pages[1].anns)));
+    await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); await sleep(200);
+
+    // 點兩下文字框改字
+    await page.click('.pe-tb [data-tool="select"]');
+    { const q = await page.evaluate(() => PE.pages[0].anns.find(a => a.type === 'text')); const p = await at(0, q.x + 15, q.y + 10); await page.mouse.dblclick(...p); await sleep(300); }
+    check27('點兩下文字框可以改字', !!(await page.$('.pe-ta')) && await page.inputValue('.pe-ta') === '本次申請範圍');
+    await page.keyboard.press('Escape'); await sleep(150);
+
+    // ---------- 批次頁碼 ----------
+    await page.evaluate(() => { PE.pages.forEach(p => p.anns = []); localStorage.removeItem('peNum'); peRender(); });
+    await page.click('#peNumBtn'); await page.waitForSelector('.pe-nmodal .pe-nrow');
+    check27('頁碼視窗列出每一頁，預設 F-01 起', (await page.$$eval('.pe-nrow .code', e => e.map(x => x.textContent))).join() === 'F-01,F-02,F-03');
+    await page.fill('.pe-nstart', '3');
+    // 模擬從 Excel 貼上一整欄
+    await page.evaluate(() => { const dt = new DataTransfer(); dt.setData('text/plain', '火警系統昇位圖\r\nF-99 一層火警平面圖\r\n"二層火警\n平面圖"\r\n多的一列\r\n'); const i = document.querySelector('.pe-nrow input.nm'); i.focus(); i.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+    const nm = await page.$$eval('.pe-nrow input.nm', e => e.map(x => x.value));
+    check27('貼上 Excel 整欄圖名', nm.join('|') === '火警系統昇位圖|一層火警平面圖|二層火警 平面圖', nm.join('|'));
+    check27('號碼跟著起始值', (await page.$$eval('.pe-nrow .code', e => e.map(x => x.textContent))).join() === 'F-03,F-04,F-05');
+    await sleep(700); await shot('numdlg');
+    // 在預覽上拖到右下角
+    { const b = await (await page.$('.pe-nov')).boundingBox(); const bx = await page.evaluate(() => { const r = document.querySelector('.pe-nov .pe-nframe'); const q = r.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; });
+      await page.mouse.move(...bx); await page.mouse.down(); await page.mouse.move(b.x + b.width - 40, b.y + b.height - 15, { steps: 6 }); await page.mouse.up(); await sleep(200); }
+    check27('預覽拖曳後以右下角為基準', (await page.textContent('.pe-nwhere')).includes('距右邊') && (await page.textContent('.pe-nwhere')).includes('距下緣'), await page.textContent('.pe-nwhere'));
+    await page.click('.pe-nmodal .ft .btn.primary'); await sleep(500);
+    const texts = () => page.evaluate(() => PE.pages.map(p => p.num ? peNumText(p) : ''));
+    check27('套用後每頁有頁碼與圖名', (await texts()).join('|') === 'F-03 火警系統昇位圖|F-04 一層火警平面圖|F-05 二層火警 平面圖', (await texts()).join('|'));
+    const gaps = () => page.evaluate(() => PE.pages.filter(p => p.num).map(p => { const { W, H } = peDims(p), a = peNumAnn(p); return [Math.round(W - a.x - a.w), Math.round(H - a.y - peTextH(a))]; }));
+    const g = await gaps();
+    check27('不同大小頁面：離右下角距離相同', g.every(x => x[0] === g[0][0] && x[1] === g[0][1]) && g[0][0] < 80, JSON.stringify(g));
+    check27('編輯畫面顯示頁碼', (await page.textContent('.pe-page >> nth=0 >> .pe-ov')).includes('F-03 火警系統昇位圖'));
+    await page.click('.pe-tb [data-tool="eraser"]'); { const q = await (await page.$('.pe-page >> nth=0 >> .pe-num text')).boundingBox(); await page.mouse.click(q.x + 5, q.y + q.height / 2); }
+    check27('橡皮擦不會單獨刪掉頁碼', (await texts())[0].startsWith('F-03'));
+    await page.click('.pe-tb [data-tool="select"]');
+    { const el = await page.$('.pe-page >> nth=0 >> .pe-num .hit'); await el.scrollIntoViewIfNeeded(); await sleep(200); const q = await el.boundingBox(); await page.mouse.dblclick(q.x + q.width / 2, q.y + q.height / 2); }
+    await page.waitForSelector('.pe-nmodal');
+    check27('點兩下頁碼開啟修改視窗', await page.inputValue('.pe-nstart') === '3' && (await page.$$('.pe-ntabs button')).length === 2);
+    await page.click('.pe-nmodal .ft button:has-text("取消")');
+    // 匯出檢查
+    const boxesNow = () => page.evaluate(() => PE.pages.map((p, i) => { const a = peNumAnn(p); return [i, a.x, a.y, a.w, peTextH(a)]; }));
+    const bx1 = await boxesNow();
+    pick = path.join(W, 'pdfout');
+    await page.click('#peExport'); await page.waitForSelector('.modal .pe-name'); await page.fill('.modal .pe-name', '頁碼測試');
+    await page.click('.modal button:has-text("選擇資料夾並匯出")'); await page.waitForSelector('.modal .hd:has-text("匯出完成")', { timeout: 30000 });
+    await page.click('.modal button:has-text("關閉")');
+    const out27 = path.join(W, 'pdfout', '頁碼測試.pdf');
+    const r = JSON.parse(execFileSync('python3', [path.join(__dirname, 'pdf_check.py'), out27, JSON.stringify(bx1)]).toString());
+    check27('匯出的每一頁（含旋轉頁）右下角印有紅色頁碼', r.boxes.every(b => b.red > 80), JSON.stringify(r.boxes));
+    // 整理頁面：拖曳換順序 → 自動重排，圖名跟著頁面
+    await page.click('.pe-seg button:has-text("整理")'); await sleep(600);
+    check27('縮圖下顯示號碼', (await page.$$eval('.pe-cap .num', e => e.map(x => x.textContent))).join() === 'F-03,F-04,F-05');
+    { const c = await page.$$('.pe-card .pe-thumb'); const s = await c[2].boundingBox(), t = await c[0].boundingBox();
+      await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2); await page.mouse.down(); await page.mouse.move(t.x + 5, t.y + t.height / 2, { steps: 10 }); await page.mouse.up(); await sleep(500); }
+    check27('調換順序後號碼自動重排、圖名跟著頁面', (await texts()).join('|') === 'F-03 二層火警 平面圖|F-04 火警系統昇位圖|F-05 一層火警平面圖', (await texts()).join('|'));
+    await page.click('.pe-card >> nth=1'); await page.keyboard.press('Delete'); await sleep(400);
+    check27('刪頁後號碼遞補', (await texts()).join('|') === 'F-03 二層火警 平面圖|F-04 一層火警平面圖', (await texts()).join('|'));
+    await page.keyboard.press('Control+z'); await sleep(400);
+    // 第二批：把第 3 頁改成「水-」
+    await page.click('#peNumBtn'); await page.waitForSelector('.pe-nmodal .pe-nrow');
+    await page.click('.pe-ntabs button.add'); await page.fill('.pe-nmodal .pe-range', '3'); await sleep(150);
+    check27('範圍和另一批重疊會提醒', (await page.textContent('.pe-nwarn')).includes('另一批'));
+    await page.fill('.pe-nprefix', '水-'); await page.fill('.pe-nstart', '1'); await page.check('.pe-nmodal input[data-k=total]'); await page.check('.pe-nmodal input[data-k=bg]');
+    await page.click('.pe-nmodal .ft .btn.primary'); await sleep(400);
+    check27('分批編號', (await texts()).join('|') === 'F-03 二層火警 平面圖|F-04 火警系統昇位圖|水-01/01 一層火警平面圖', (await texts()).join('|'));
+    // 只匯出選取頁：號碼沿用畫面
+    await page.click('.pe-card >> nth=1');
+    await page.click('#peExport'); await page.waitForSelector('.modal .pe-name'); await page.fill('.modal .pe-name', '單頁'); await page.check('.modal input[value=sel]');
+    const b2 = await page.evaluate(() => { const a = peNumAnn(PE.pages[1]); return [0, a.x, a.y, a.w, peTextH(a)]; });
+    check27('只匯出一頁時仍是原號碼', await page.evaluate(() => peNumText(PE.pages[1])) === 'F-04 火警系統昇位圖');
+    await page.click('.modal button:has-text("選擇資料夾並匯出")'); await page.waitForSelector('.modal .hd:has-text("匯出完成")', { timeout: 30000 }); await page.click('.modal button:has-text("關閉")');
+    const r2 = JSON.parse(execFileSync('python3', [path.join(__dirname, 'pdf_check.py'), path.join(W, 'pdfout', '單頁.pdf'), JSON.stringify([b2])]).toString());
+    check27('單頁匯出印有頁碼', r2.pages === 1 && r2.boxes[0].red > 80, JSON.stringify(r2.boxes));
+    // 編輯紀錄保留
+    const before = (await texts()).join('|');
+    await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
+    await page.waitForSelector('.pe-empty');
+    check27('重新開始會清掉剪貼簿', await page.evaluate(() => PE.clip === null));
+    fs.copyFileSync(path.join(W, 'pdfout', '單頁.pdfedit'), path.join(W, 'pdf', 'num.pdfedit'));
+    fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("開啟編輯紀錄")'); await (await fc).setFiles(path.join(W, 'pdf', 'num.pdfedit'));
+    await page.waitForFunction(() => PE.pages.length === 3, null, { timeout: 20000 }); await sleep(500);
+    check27('開啟編輯紀錄保留頁碼', (await texts()).join('|') === before, (await texts()).join('|'));
+    // 刪除一批、全部刪除
+    await page.click('#peNumBtn'); await page.waitForSelector('.pe-nmodal .pe-nrow');
+    await page.click('.pe-ntabs button:has-text("水-")'); await page.click('.pe-nmodal .ft button:has-text("刪除這批頁碼")');
+    await page.click('.modal:not(.pe-nmodal) .btn.primary'); await sleep(400);
+    check27('刪除單一批次', (await texts()).join('|') === 'F-03 二層火警 平面圖|F-04 火警系統昇位圖|', (await texts()).join('|'));
+    await page.keyboard.press('Control+z'); await sleep(300);
+    await page.click('#peNumBtn'); await page.waitForSelector('.pe-nmodal .pe-nrow'); await page.click('.pe-nmodal .ft button:has-text("全部刪除")');
+    await page.click('.modal:not(.pe-nmodal) .btn.primary'); await sleep(400);
+    check27('全部刪除頁碼', (await texts()).join('') === '');
+    await page.keyboard.press('Control+z'); await sleep(300);
+    check27('刪除頁碼可復原', (await texts()).join('|') === before);
+    await shot('grid');
+    await page.dblclick('.pe-card >> nth=0'); await page.waitForSelector('.pe-page'); await sleep(900); await shot('edit');
+    await page.setViewportSize({ width: 1000, height: 700 }); await sleep(500); await shot('edit-small');
+    await page.click('#peNumBtn'); await page.waitForSelector('.pe-nmodal .pe-nrow'); await sleep(900); await shot('numdlg-small');
+    await page.click('.pe-nmodal .ft button:has-text("取消")');
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
+  }
+
   // 6. 安全：沒有通行碼或網址不對都拒絕
   const noTok = await fetch(`${base}api/info`).then(r => r.status);
   const badHost = await new Promise(res => http.get({ host: '127.0.0.1', port: PORT, path: '/api/ping', headers: { Host: 'evil.example:' + PORT } }, r => res(r.statusCode)));

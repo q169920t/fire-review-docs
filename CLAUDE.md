@@ -23,7 +23,7 @@
   - `ui_windows.go`：視窗、選資料夾對話框；`ui_other.go`：Linux 開發測試用（不開視窗）
   - 程式圖示：`app.ico`（原稿 `app-icon.svg`）→ `app.rc` → `rsrc_windows_amd64.syso`（資源編號 1，`ui_windows.go` 的 `IconId: 1` 要一致；go build 自動帶入）。換圖示＝換 app.ico 後重跑 `llvm-windres-18 --target=pe-x86-64 -i app.rc -o rsrc_windows_amd64.syso`，並調升 ShellVersion。HTML 的 `<link rel="icon">` 是瀏覽器分頁用的同一張圖。
   - `build.sh`：編譯 `dist/FireReviewDocs.exe`（會把 HTML 複製成 `shell/app.html` 內嵌）
-- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，201 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
+- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，241 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
 - `.github/workflows/release.yml`：main 上 CHANGELOG 出現有日期的新版本時，自動編譯並建立 Release
 - `docs/`：給人看的說明；`CHANGELOG.md`：每次發布的更新說明（白話）
 
@@ -66,6 +66,9 @@
 - 匯出：`peBuildPdf(progress, { pages, raster: {頁id: dpi}, onCanvas })`，最後一律 `peDedupe()` + `peGC()`。超過限制且勾選自動分割（`PE.autoSplit`）時走 `peSplitPlan()`：先找單頁就超過的頁 → `peOversizeDialog()` 列出解析度（含原解析度，`peNativeDpi()` 取佔頁面面積最多的圖片解析度、用長邊算）試算大小與預覽 → 依頁序貪婪分組（轉成圖片的頁用實際大小）→ 每組實際建檔，超過就把最後一頁移到下一組。分割檔名 `檔名(a-b頁).pdf`。轉成圖片用 `pePlaceRaster()`：灰階頁存灰階，JPEG(0.92) 與無損 Flate 取較小。
 - 超過限制的處理方式 `PE.overMode`（localStorage `peOverMode`：`compress`／`split`／`none`，舊的 `peAutoSplit=false` 視為 none）。`compress` 走 `peCompressDialog()`：圖片覆蓋 ≥30% 頁面（`peImgCover()`）的頁算掃描頁，各頁只在目標 dpi 低於自己原解析度時才轉圖片；JPEG 品質 `PE_COMPRESS_Q`=0.75；由高到低試算整份大小，找到符合的再多算一個就停；選定後直接用試算的結果存檔。
 - 測試注意：Playwright 的檔案選擇無法上傳中文檔名，測試時要先複製成英文檔名。e2e 會套用一次「更新」，`/tmp/fire-e2e/home/cache/app.html` 會留下舊程式；自己另外測試時要先刪掉它，否則開的是舊版。
+- 標註多選（v2.7）：`PE.annSel = { pid, ids }`（限同一頁），取用 `peSelAnns()`／`peSelAnn()`（剛好一個）；空白處或按住 Shift 拖曳＝框選（`PE.band`）。`peDown` 一按下就重畫整層，瀏覽器的 click／dblclick 不會發生，點兩下由 `peDoubleDown()` 自己判斷。
+- 複製貼上：`PE.clip = { W, H, anns }`（重新開始、開啟紀錄時清掉），`pePlaced()` 在不同大小頁面以最近角落對位；`pePaste()` 目標＝滑鼠指著的頁（`PE.mouse`），位置重疊時錯開 12pt；`pePasteMany()` 略過已有相同內容的頁。
+- 批次頁碼：`pg.num = { g, name, prefix, start, digits, total, size, color, bold, border, bcolor, bg, pos:{h,v,dx,dy} }`，同一 `g` 的設定相同；號碼不儲存，`peNumCode()` 依 `PE.pages` 目前順序算（匯出部分頁面時也用整份順序）。`peNumAnn()` 產生虛擬文字標註，畫面（`data-num`，非一般標註）與匯出共用。新增頁面屬性要記得 `peThumbBox`、`peBuildPdf` 的「有沒有東西要畫」判斷。對話框 `peNumDialog()`（`.pe-numdlg`）。上次的格式存 localStorage `peNum`。
 
 ## v2.6：竣工查驗
 - 模板子資料夾：`scanTemplates` 會讀 `templates\<子資料夾>\`（`listDirs` 略過 `_ ~ .` 開頭），檔名記成 `子資料夾/檔名`；讀寫一律用 `readTpl(file)`／`writeTpl(file, blob)`（`tplLoc` 逐層找資料夾）。
