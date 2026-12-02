@@ -23,7 +23,7 @@
   - `ui_windows.go`：視窗、選資料夾對話框；`ui_other.go`：Linux 開發測試用（不開視窗）
   - 程式圖示：`app.ico`（原稿 `app-icon.svg`）→ `app.rc` → `rsrc_windows_amd64.syso`（資源編號 1，`ui_windows.go` 的 `IconId: 1` 要一致；go build 自動帶入）。換圖示＝換 app.ico 後重跑 `llvm-windres-18 --target=pe-x86-64 -i app.rc -o rsrc_windows_amd64.syso`，並調升 ShellVersion。HTML 的 `<link rel="icon">` 是瀏覽器分頁用的同一張圖。
   - `build.sh`：編譯 `dist/FireReviewDocs.exe`（會把 HTML 複製成 `shell/app.html` 內嵌）
-- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，241 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
+- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，252 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
 - `.github/workflows/release.yml`：main 上 CHANGELOG 出現有日期的新版本時，自動編譯並建立 Release
 - `docs/`：給人看的說明；`CHANGELOG.md`：每次發布的更新說明（白話）
 
@@ -69,6 +69,8 @@
 - 標註多選（v2.7）：`PE.annSel = { pid, ids }`（限同一頁），取用 `peSelAnns()`／`peSelAnn()`（剛好一個）；空白處或按住 Shift 拖曳＝框選（`PE.band`）。`peDown` 一按下就重畫整層，瀏覽器的 click／dblclick 不會發生，點兩下由 `peDoubleDown()` 自己判斷。
 - 複製貼上：`PE.clip = { W, H, anns }`（重新開始、開啟紀錄時清掉），`pePlaced()` 在不同大小頁面以最近角落對位；`pePaste()` 目標＝滑鼠指著的頁（`PE.mouse`），位置重疊時錯開 12pt；`pePasteMany()` 略過已有相同內容的頁。
 - 批次頁碼：`pg.num = { g, name, prefix, start, digits, total, size, color, bold, border, bcolor, bg, pos:{h,v,dx,dy} }`，同一 `g` 的設定相同；號碼不儲存，`peNumCode()` 依 `PE.pages` 目前順序算（匯出部分頁面時也用整份順序）。`peNumAnn()` 產生虛擬文字標註，畫面（`data-num`，非一般標註）與匯出共用。新增頁面屬性要記得 `peThumbBox`、`peBuildPdf` 的「有沒有東西要畫」判斷。對話框 `peNumDialog()`（`.pe-numdlg`）。上次的格式存 localStorage `peNum`。
+- 參考線吸附（v2.8）：`PE.snap`（localStorage `peSnap`）、`peSnapMove()` 只用在「移動」（不含拉大小），目標＝頁面正中線＋同頁未被選取標註的左／中／右、上／中／下，門檻 6 螢幕像素；`PE.guides` 由 `peSvgInner` 畫洋紅虛線。按住 Alt 暫時關閉。
+- 打字中點上方工具列：`peEditText` 的 blur 若焦點到 `#peTb, #peTop` 內，只靜默結束輸入並重畫標註，不重畫工具列（重畫會讓那一下點擊落空，造成要點兩次）。
 
 ## v2.6：竣工查驗
 - 模板子資料夾：`scanTemplates` 會讀 `templates\<子資料夾>\`（`listDirs` 略過 `_ ~ .` 開頭），檔名記成 `子資料夾/檔名`；讀寫一律用 `readTpl(file)`／`writeTpl(file, blob)`（`tplLoc` 逐層找資料夾）。

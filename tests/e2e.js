@@ -857,6 +857,61 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
   }
 
+  // 5h. v2.8：參考線吸附、編輯文字時直接切換工具
+  {
+    const check28 = (n, ok, extra) => check('PDF 編輯 v2.8：' + n, ok, extra);
+    await page.click('nav button:has-text("PDF 編輯")'); await sleep(300);
+    if (await page.isVisible('#peReset')) { await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary'); }
+    await page.waitForSelector('.pe-empty');
+    const fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("選擇 PDF 檔")');
+    await (await fc).setFiles([path.join(W, 'pdf/A.pdf')]);
+    await page.waitForFunction(() => PE.pages.length >= 1, null, { timeout: 20000 });
+    await page.dblclick('.pe-card >> nth=0'); await page.waitForSelector('.pe-page'); await sleep(300);
+    await page.evaluate(() => { PE.zoom = 0.8; PE.scrollTo = PE.pages[0].id; peRender(); }); await sleep(800);
+    const z = 0.8;
+    const at = async (i, x, y) => { await page.evaluate(([i, y]) => { const sc = document.querySelector('#peScroll'), el = document.querySelectorAll('.pe-page')[i]; const top = el.offsetTop + y * PE.zoom; if (top < sc.scrollTop + 60 || top > sc.scrollTop + sc.clientHeight - 120) sc.scrollTop = Math.max(0, top - 250); }, [i, y]); await sleep(120);
+      const b = await (await page.$(`.pe-page >> nth=${i} >> .pe-ov`)).boundingBox(); return [b.x + x * z, b.y + y * z]; };
+    const drag = async (i, x1, y1, x2, y2) => { const a = await at(i, x1, y1); await page.mouse.move(...a); await page.mouse.down(); const b = [a[0] + (x2 - x1) * z, a[1] + (y2 - y1) * z]; await page.mouse.move(...b, { steps: 6 }); await page.mouse.up(); await sleep(150); };
+    const clickAt = async (i, x, y) => { const p = await at(i, x, y); await page.mouse.click(...p); await sleep(150); };
+    const bb = () => page.evaluate(() => PE.pages[0].anns.map(a => peBBox(a)));
+    const PW = await page.evaluate(() => peDims(PE.pages[0]).W);
+    await page.click('.pe-tb [data-tool="rect"]'); await drag(0, 100, 200, 200, 260); await drag(0, 300, 300, 400, 380);
+    await page.click('.pe-tb [data-tool="select"]');
+    check28('工具列有吸附開關且預設開啟', await page.evaluate(() => PE.snap === true) && await page.$('#peSnap.on') !== null);
+    // 第一個框中心 y=230，第二個 y=340；把第一個往下拖 107（差 3pt 內）
+    let a0 = (await bb())[0], s = await at(0, 150, 230), e1 = await at(0, 150 + 20, 230 + 107);
+    await page.mouse.move(...s); await page.mouse.down(); await page.mouse.move(...e1, { steps: 6 }); await sleep(100);
+    check28('拖曳中顯示參考線', await page.evaluate(() => !!PE.guides && PE.guides.ys.length > 0) && (await page.$$('.pe-guide')).length > 0);
+    await page.mouse.up(); await sleep(150);
+    let b = await bb();
+    check28('靠近其他物件的中心時自動吸附（垂直置中對齊）', Math.abs(b[0].y + b[0].h / 2 - (b[1].y + b[1].h / 2)) < 0.01, JSON.stringify(b));
+    check28('放開後參考線消失', (await page.$$('.pe-guide')).length === 0);
+    // 靠近頁面正中線
+    s = await at(0, 350, 340); const tx = PW / 2 - (b[1].x + b[1].w / 2) + 3;
+    await page.mouse.move(...s); await page.mouse.down(); await page.mouse.move(s[0] + tx * z, s[1], { steps: 6 }); await page.mouse.up(); await sleep(150);
+    b = await bb(); check28('靠近頁面正中線時吸附', Math.abs(b[1].x + b[1].w / 2 - PW / 2) < 0.01, JSON.stringify(b));
+    // Alt 暫時不吸附
+    s = await at(0, PW / 2, 340); const before = (await bb())[1];
+    await page.keyboard.down('Alt'); await page.mouse.move(...s); await page.mouse.down(); await page.mouse.move(s[0] + 3 * z, s[1], { steps: 4 }); await page.mouse.up(); await page.keyboard.up('Alt'); await sleep(150);
+    check28('按住 Alt 不吸附', Math.abs((await bb())[1].x - before.x - 3) < 0.6, JSON.stringify(await bb()));
+    // 關閉開關
+    await page.click('#peSnap'); await sleep(150);
+    check28('關閉吸附後狀態改變', await page.evaluate(() => PE.snap === false) && await page.$('#peSnap.on') === null);
+    a0 = (await bb())[0]; s = await at(0, 150, a0.y + a0.h / 2 - 0); const yy = (await bb())[1];
+    await page.mouse.move(...s); await page.mouse.down(); await page.mouse.move(s[0], s[1] + (yy.y + yy.h / 2 - (a0.y + a0.h / 2) + 3) * z, { steps: 5 }); await page.mouse.up(); await sleep(150);
+    b = await bb(); check28('關閉後不再吸附', Math.abs((b[0].y + b[0].h / 2) - (b[1].y + b[1].h / 2) - 3) < 0.6, JSON.stringify(b));
+    await page.click('#peSnap'); await sleep(100);
+    // 文字打到一半，直接點另一個工具
+    await page.click('.pe-tb [data-tool="text"]'); await clickAt(0, 120, 450); await page.waitForSelector('.pe-ta'); await page.keyboard.type('測試文字');
+    await page.click('.pe-tb [data-tool="rect"]'); await sleep(400);
+    check28('打字到一半點其他工具：一次就切換', await page.evaluate(() => PE.tool === 'rect' && !PE.editing) && await page.$('.pe-tb [data-tool="rect"].on') !== null);
+    check28('切換時文字保留', await page.evaluate(() => PE.pages[0].anns.some(a => a.type === 'text' && a.text === '測試文字')));
+    await page.click('.pe-tb [data-tool="text"]'); await clickAt(0, 120, 520); await page.waitForSelector('.pe-ta');
+    await page.click('.pe-tb [data-tool="line"]'); await sleep(400);
+    check28('沒打字就切換：空框自動刪除、工具切換', await page.evaluate(() => PE.tool === 'line' && PE.pages[0].anns.filter(a => a.type === 'text').length === 1));
+    await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
+  }
+
   // 6. 安全：沒有通行碼或網址不對都拒絕
   const noTok = await fetch(`${base}api/info`).then(r => r.status);
   const badHost = await new Promise(res => http.get({ host: '127.0.0.1', port: PORT, path: '/api/ping', headers: { Host: 'evil.example:' + PORT } }, r => res(r.statusCode)));

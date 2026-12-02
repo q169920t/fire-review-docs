@@ -468,7 +468,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '2.7';
+const APP_VERSION = '2.8';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -2635,6 +2635,7 @@ const PE_IC = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M5 15H4V5a1 1 0 0 1 1-1h10v1" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
   paste: '<path d="M9 5H6v15h12V5h-3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><rect x="9" y="3" width="6" height="4" rx="1" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   pastem: '<rect x="9" y="7" width="11" height="14" rx="1.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 18V4h11M3 15V2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 11v6M11.5 14h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  snap: '<path d="M12 2v20" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.5" fill="none"/><rect x="3.5" y="7" width="6.5" height="10" rx="1" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="14" y="9.5" width="6.5" height="5" rx="1" stroke="currentColor" stroke-width="1.6" fill="none"/>',
   pgnum: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M10.2 11.5l-1 6M14.8 11.5l-1 6M8.3 13.4h7.4M7.8 15.7h7.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
   plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>',
@@ -2670,6 +2671,7 @@ const PE = {
     arrow: { color: '#d4202c', width: 2, dash: 'solid' }, pen: { color: '#1a5fd0', width: 2, dash: 'solid' }, hl: { color: '#ffd400', width: 12, dash: 'solid' }
   },
   font: undefined, fk: null, fkB: null, thumbs: new Map(), io: null, imgs: {}, placing: null, stampKeys: {},
+  snap: ls.get('peSnap', true) !== false && ls.get('peSnap', true) !== 'false', guides: null,
   limitMB: +ls.get('peLimitMB', 8) || 8, overMode: ls.get('peOverMode', ls.get('peAutoSplit', true) === false ? 'none' : 'split')
 };
 
@@ -2981,6 +2983,11 @@ function peSvgInner(pg, z, interactive) {
   if (interactive && PE.tool === 'select' && PE.band && PE.band.pid === pg.id) {
     const b = peBandRect(PE.band);
     s += `<rect class="pe-band" x="${pf(b.x)}" y="${pf(b.y)}" width="${pf(b.w)}" height="${pf(b.h)}" stroke-width="${pf(1.2 / z)}" stroke-dasharray="${pf(4 / z)} ${pf(3 / z)}"/>`;
+  }
+  if (interactive && PE.guides && PE.guides.pid === pg.id) {
+    const d = peDims(pg), sw = pf(1 / z), da = `${pf(4 / z)} ${pf(3 / z)}`;
+    s += PE.guides.xs.map(x => `<line class="pe-guide" x1="${pf(x)}" y1="0" x2="${pf(x)}" y2="${pf(d.H)}" stroke="#ff2bd6" stroke-width="${sw}" stroke-dasharray="${da}" pointer-events="none"/>`).join('');
+    s += PE.guides.ys.map(y => `<line class="pe-guide" x1="0" y1="${pf(y)}" x2="${pf(d.W)}" y2="${pf(y)}" stroke="#ff2bd6" stroke-width="${sw}" stroke-dasharray="${da}" pointer-events="none"/>`).join('');
   }
   if (interactive && PE.tool === 'objdel') s += peObjSvg(pg, z);
   return s;
@@ -3418,7 +3425,8 @@ function peToolbar() {
   const g8 = h('div', { class: 'pe-tg' },
     h('button', { class: 'pe-ib', id: 'peCopy', title: '複製選取的標註（Ctrl+C）', disabled: !nSel, onclick: () => peCopy() }, peIcon('copy')),
     h('button', { class: 'pe-ib', id: 'pePaste', title: '貼上（Ctrl+V）：貼到滑鼠指著的那一頁', disabled: !PE.clip, onclick: () => pePaste() }, peIcon('paste')),
-    peAb('pastem', '貼到多頁', { id: 'pePasteMany', cls: 'sm', title: '把選取（或剛複製）的標註一次貼到很多頁的相同位置', disabled: !nSel && !PE.clip, onclick: () => pePasteMany() }));
+    peAb('pastem', '貼到多頁', { id: 'pePasteMany', cls: 'sm', title: '把選取（或剛複製）的標註一次貼到很多頁的相同位置', disabled: !nSel && !PE.clip, onclick: () => pePasteMany() }),
+    h('button', { class: 'pe-ib' + (PE.snap ? ' on' : ''), id: 'peSnap', title: PE.snap ? '參考線吸附：開（拖曳時靠近中線或其他物件會自動吸附；按住 Alt 暫時不吸附）' : '參考線吸附：關', onclick: () => { PE.snap = !PE.snap; ls.set('peSnap', PE.snap); peToolbar(); } }, peIcon('snap')));
   const g4 = h('div', { class: 'pe-tg' },
     h('button', { class: 'pe-ib', title: '復原（Ctrl+Z）', disabled: !PE.undo.length, onclick: () => peUndo(false) }, peIcon('undo')),
     h('button', { class: 'pe-ib', title: '重做（Ctrl+Y）', disabled: !PE.redo.length, onclick: () => peUndo(true) }, peIcon('redo')),
@@ -3491,11 +3499,13 @@ function peDown(e, pg, ov) {
       const list = peSelAnns(); if (!list.length) return;
       const orig = list.map(clone); let pushed = false;
       onMove = ev => {
-        const p = pePt(ev, ov), dx = p[0] - p0[0], dy = p[1] - p0[1];
+        let p = pePt(ev, ov), dx = p[0] - p0[0], dy = p[1] - p0[1];
         if (!pushed) { if (Math.hypot(dx, dy) * PE.zoom < 2) return; pePush(); pushed = true; }
+        PE.guides = null;
+        if (!resize && PE.snap && !ev.altKey) { const g = peSnapMove(pg, orig, list.map(a => a.id), dx, dy); dx = g.dx; dy = g.dy; if (g.xs.length || g.ys.length) PE.guides = { pid: pg.id, xs: g.xs, ys: g.ys }; }
         list.forEach((a, i) => peDragAnn(a, orig[i], resize || 'move', p, dx, dy, ev.shiftKey)); peDrawAnns(pg);
       };
-      onUp = () => { if (pushed) peToolbar(); else if (!resize && was && list.length > 1) show([id]); };
+      onUp = () => { if (PE.guides) { PE.guides = null; peDrawAnns(pg); } if (pushed) peToolbar(); else if (!resize && was && list.length > 1) show([id]); };
     } else { // 空白處（或按著 Shift）：拖曳＝框選，點一下＝加選／取消
       if (!add) show([]); // 清掉原本的選取
       let band = null;
@@ -3594,6 +3604,19 @@ function peDown(e, pg, ov) {
   const mv = ev => onMove(ev), up = ev => { ov.removeEventListener('pointermove', mv); ov.removeEventListener('pointerup', up); ov.removeEventListener('pointercancel', up); onUp && onUp(ev); };
   ov.addEventListener('pointermove', mv); ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
 }
+// 參考線吸附：移動的標註（可多個）的左／中／右、上／中／下，靠近頁面正中線或同頁其他標註的邊與中心時吸過去
+function peSnapMove(pg, orig, ids, dx, dy) {
+  const d = peDims(pg), th = 6 / PE.zoom, bs = orig.map(peBBox);
+  const x0 = Math.min(...bs.map(b => b.x)), y0 = Math.min(...bs.map(b => b.y));
+  const w = Math.max(...bs.map(b => b.x + b.w)) - x0, hh = Math.max(...bs.map(b => b.y + b.h)) - y0;
+  const tx = [d.W / 2], ty = [d.H / 2];
+  pg.anns.forEach(o => { if (ids.includes(o.id)) return; const b = peBBox(o); tx.push(b.x, b.x + b.w / 2, b.x + b.w); ty.push(b.y, b.y + b.h / 2, b.y + b.h); });
+  const pick = (ms, ts) => { let best = null; ms.forEach(m => ts.forEach(t => { const dd = t - m; if (Math.abs(dd) <= th && (best === null || Math.abs(dd) < Math.abs(best))) best = dd; })); return best || 0; };
+  const mx = [x0, x0 + w / 2, x0 + w].map(v => v + dx), my = [y0, y0 + hh / 2, y0 + hh].map(v => v + dy);
+  const ax = pick(mx, tx), ay = pick(my, ty);
+  const near = (ms, ts, a) => [...new Set(ts.filter(t => ms.some(m => Math.abs(m + a - t) < 0.5)).map(t => pf(t)))];
+  return { dx: dx + ax, dy: dy + ay, xs: near(mx, tx, ax), ys: near(my, ty, ay) };
+}
 function peDragAnn(a, o, mode, p, dx, dy, shift) {
   if (mode === 'move') {
     if (a.pts) a.pts = o.pts.map(q => [pf(q[0] + dx), pf(q[1] + dy)]);
@@ -3641,7 +3664,12 @@ function peEditText(pg, a) {
   const fit = () => { ta.style.height = '0px'; ta.style.height = Math.max(ta.scrollHeight, (a.size * PE_LH + 2 * PE_PAD) * z) + 'px'; };
   ta.addEventListener('input', fit);
   ta.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); peCommitText(); } });
-  ta.addEventListener('blur', () => setTimeout(() => { if (PE.editing === a.id && document.activeElement !== ta) peCommitText(); }, 0));
+  ta.addEventListener('blur', () => setTimeout(() => {
+    if (PE.editing !== a.id || document.activeElement === ta) return;
+    // 按的是上方工具列：只結束輸入、不重畫工具列（重畫會讓這一下點擊落空），由按鈕自己的動作更新
+    const ae = document.activeElement;
+    if (ae && ae.closest && ae.closest('#peTb, #peTop')) { peCommitText(true); peDrawAnns(pg); } else peCommitText();
+  }, 0));
   el.append(ta); fit(); ta.focus();
   PE.ta = { ta, pid: pg.id, aid: a.id };
   peToolbar();
