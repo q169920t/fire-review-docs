@@ -387,7 +387,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await (await fc).setFiles(path.join(W, 'pdf/C.pdf'));
     await page.waitForFunction(() => PE.pages.length === 1);
     await page.click('#peStripAnn'); await page.waitForSelector('.modal .hd:has-text("清除原有註解")');
-    check('PDF 編輯：找到原有註解', (await page.textContent('.modal .bd')).includes('2 個原有註解'), await page.textContent('.modal .bd'));
+    check('PDF 編輯：找到原有註解', (await page.textContent('.modal .bd')).includes('2 個註解'), await page.textContent('.modal .bd'));
     await page.click('.modal .btn.primary'); await sleep(300);
     check('PDF 編輯：清除原有註解', await page.evaluate(() => PE.pages[0].noAnn === true));
     await page.dblclick('.pe-card >> nth=0'); await page.waitForSelector('.pe-page'); await sleep(300);
@@ -433,7 +433,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.keyboard.press('Escape'); await sleep(100);
     // 印章庫：新增、蓋章
     await page.click('.pe-tb [data-tool="stamp"]'); await page.waitForSelector('.modal .hd:has-text("印章庫")');
-    check('PDF 編輯：印章庫一開始是空的', (await page.textContent('.modal .bd')).includes('還是空的'));
+    check('PDF 編輯：印章庫一開始是空的', (await page.textContent('.modal .bd')).includes('尚無印章'));
     fc = page.waitForEvent('filechooser'); await page.click('.modal button:has-text("從圖片新增")');
     await (await fc).setFiles(path.join(W, 'pdf/stamp.png'));
     await page.waitForSelector('.modal .hd:has-text("新增印章")');
@@ -943,6 +943,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check29('不同字型量出的字寬不同（排版跟著字型）', Math.abs(w1 - w0) > 0.5, `${w0} vs ${w1}`);
     const ok = await page.evaluate(async () => { try { const out = await peBuildPdf(() => {}); return out && (out.length || out.byteLength || (out.bytes && out.bytes.length)) > 1000; } catch (e) { return String(e); } });
     check29('匯出 PDF 成功（含選用的字型）', ok === true, String(ok));
+    // v3.0：每頁一個檔
+    const dn = await page.evaluate(() => { const g = { g: 'x', prefix: 'F-', start: 1, digits: 2, total: true, name: '系統圖/A' }; const old = PE.pages[0].num; PE.pages[0].num = g; const r = [pePageName(PE.pages[0]), peUniqueNames(['a', 'a', 'A']).join()]; PE.pages[0].num = old; return r; });
+    check29('每頁檔名：頁碼＋圖名、去總頁數與斜線', dn[0] === 'F-01 系統圖_A', dn[0]);
+    check29('每頁檔名：重複自動加編號', dn[1] === 'a,a(2),A(3)', dn[1]);
+    const ex = await page.evaluate(async () => { const w = [], o = [pePickOut, writeFile, fileExists]; pePickOut = async () => ({ name: 't' }); writeFile = async (d, n, b) => { w.push([n, b.size]); }; fileExists = async () => false;
+      PE.keepRec = false; const p = peExportEach(PE.pages, 'x'); const wait = () => new Promise(r => setTimeout(r, 300)); await wait(); document.querySelector('.modal .btn.primary').click();
+      for (let i = 0; i < 60 && !document.querySelector('.modal .pe-files'); i++) await wait(); document.querySelector('.modal .btn').click(); await p; [pePickOut, writeFile, fileExists] = o; return { n: w.length, pages: PE.pages.length, ok: w.every(x => x[0].endsWith('.pdf') && x[1] > 500) }; });
+    check29('每頁各匯出一個 PDF', ex.n === ex.pages && ex.ok, JSON.stringify(ex));
     // 重新開始後復原字型清單，避免影響其他測試
     await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
     fs.rmSync(path.join(fd, 'A_Default-Regular.ttf'), { force: true }); fs.rmSync(path.join(fd, '其他字型'), { recursive: true, force: true });

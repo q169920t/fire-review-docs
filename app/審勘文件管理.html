@@ -348,6 +348,7 @@ body:has(main.pe-main){overflow:hidden}
 @keyframes pePulse{50%{box-shadow:0 0 0 5px rgba(212,32,44,.25)}}
 .pe-csz{font-size:11px;color:var(--muted);margin-left:4px;white-space:nowrap}
 .pe-csz.over{color:#fff;background:#d4202c;border-radius:6px;padding:0 5px;font-weight:700}
+.pe-eachlist{max-height:55vh;overflow:auto;min-width:min(460px,80vw)}.pe-eachlist label{display:flex;align-items:center;gap:8px;margin:0 0 6px}.pe-eachlist b{width:64px;flex:none}.pe-eachlist input{flex:1;min-width:0;width:auto}
 .pe-scope{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
 .pe-scope label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .pe-lim{width:76px}
@@ -469,7 +470,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '2.9';
+const APP_VERSION = '3.0';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -1061,7 +1062,7 @@ async function saveSettingsNow(first) {
       const cur = JSON.parse(await (await readFile(S.root, SETTINGS_FILE)).text());
       if ((cur.rev || 0) !== S.loadedRev) {
         const go = await modal('設定已被其他人修改',
-          `<p><b>${esc(cur.savedBy || '其他同事')}</b> 在 ${cur.savedAt ? esc(rocStamp(cur.savedAt)) : '剛才'} 修改了系統設定。</p><p>為了避免互相覆蓋，請先重新載入最新設定，再重做你剛才的修改。</p>`,
+          `<p><b>${esc(cur.savedBy || '其他同事')}</b> 在 ${cur.savedAt ? esc(rocStamp(cur.savedAt)) : '剛才'} 剛改過設定，請重新載入後再改。</p>`,
           [{ label: '重新載入最新設定', value: true, primary: true }]);
         if (go) { await loadSettings(); await scanTemplates(); render(); }
         return false;
@@ -1151,7 +1152,7 @@ async function boot() {
       h('p', {}, '找不到共用的系統資料夾，請指定一次，之後打開程式就會自動進入。'),
       h('ol', {},
         h('li', {}, '按下方按鈕，選擇：', h('b', { class: 'mono' }, ROOT_HINT), '（裡面要有 templates 資料夾）'),
-        h('li', {}, '右上角填寫你的名字，修改設定時會留下紀錄。')),
+        h('li', {}, '右上角填名字')),
       h('div', { class: 'row', style: 'margin-top:18px' },
         h('button', { class: 'btn primary', onclick: async () => { const d = await pickDir('root'); if (d) openRoot(d); } }, '選擇系統資料夾'))));
     return;
@@ -1167,16 +1168,16 @@ async function boot() {
   w.append(h('div', { class: 'welcome' },
     h('h2', {}, '消防審勘文件管理'),
     valid ? h('div', {},
-      h('p', {}, '按下按鈕即可開始。瀏覽器詢問時請按「允許」；如果看到「每次造訪都允許」的選項，請選它，以後打開就會直接進入，不用再按任何按鈕。'),
+      h('p', {}, '詢問時請按「允許」'),
       h('div', { class: 'row', style: 'margin-top:14px' },
         h('button', { class: 'btn primary', style: 'font-size:17px;padding:10px 26px', onclick: () => openRoot(saved) }, `開始使用（${saved.name}）`),
         h('button', { class: 'btn', onclick: async () => { const d = await pickDir('root'); if (d) openRoot(d); } }, '改選其他資料夾')))
     : h('div', {},
-      h('p', { class: 'muted' }, '第一次使用，請指定共用的系統資料夾。之後軟體會記住，不必再選。'),
+      h('p', { class: 'muted' }, '請選擇系統資料夾'),
       h('ol', {},
         h('li', {}, '按下方按鈕，選擇：', h('b', { class: 'mono' }, ROOT_HINT)),
-        h('li', {}, '瀏覽器詢問時，請按「檢視檔案」及「儲存變更」允許存取。'),
-        h('li', {}, '右上角填寫你的名字，修改設定時會留下紀錄。')),
+        h('li', {}, '詢問時請按「檢視檔案」「儲存變更」'),
+        h('li', {}, '右上角填名字')),
       h('div', { class: 'row', style: 'margin-top:18px' },
         h('button', { class: 'btn primary', onclick: async () => { const d = await pickDir('root'); if (d) openRoot(d); } }, '選擇系統資料夾'))),
     h('p', { class: 'muted', style: 'margin-top:16px' }, '請使用 Microsoft Edge 或 Google Chrome。')));
@@ -1247,7 +1248,7 @@ function selectCategory(id, silent) {
 function categoryPicker(cat) {
   const sel = h('select', { style: 'min-width:200px', onchange: async e => {
     const id = e.target.value, to = catById(id);
-    if (cat && !await confirmBox('更換案件類別', `要從「${esc(cat.name)}」換成「${esc(to ? to.name : '')}」嗎？<br>資料檢查表、要產出的文件、類別預設的勾選項目會換成新類別的設定；已填的案件資料（工程名稱、業主、建築師等）會保留。`, '更換')) { e.target.value = S.cs.category; return; }
+    if (cat && !await confirmBox('更換案件類別', `換成「${esc(to ? to.name : '')}」？勾選項目會重設，案件資料保留`, '更換')) { e.target.value = S.cs.category; return; }
     switchCategory(id); render(); } },
     cat ? null : h('option', { value: '' }, '— 請選擇 —'),
     S.settings.categories.map(c => h('option', { value: c.id, selected: c.id === S.cs.category }, c.name)));
@@ -1303,8 +1304,8 @@ async function pickExtraDocs() {
     h('input', { type: 'checkbox', checked: sel.has(d.id), onchange: e => { e.target.checked ? sel.add(d.id) : sel.delete(d.id); e.target.parentNode.classList.toggle('on', e.target.checked); } }),
     h('span', { class: 'xi' }, '📄'), h('span', {}, h('b', {}, d.name), h('span', { class: 'muted' }, d.no >= 0 ? `　項次 ${d.no}` : '　不編號')));
   const body = h('div', {},
-    h('p', {}, '打勾＝加入這次要產出的文件。產出時會和其他文件一起存到案件資料夾。'),
-    pool.length ? h('div', { class: 'xdocs' }, pool.map(item)) : h('p', { class: 'muted' }, '其他文件資料庫還是空的。到「系統設定 › 文件設定」把文件的「其他文件」打勾，或到「模板與版本」用「自訂模板」匯入新的 Word。'),
+    h('p', {}, '勾選要加入的文件'),
+    pool.length ? h('div', { class: 'xdocs' }, pool.map(item)) : h('p', { class: 'muted' }, '尚無其他文件（可到「模板與版本」自訂模板）'),
     others.length ? h('details', { style: 'margin-top:12px' }, h('summary', {}, `其他類別用到的文件（${others.length}）`), h('div', { class: 'xdocs' }, others.map(item))) : null);
   if (!await modal('加入其他文件', body, [{ label: '取消', value: false }, { label: '✔ 確定', value: true, primary: true }])) return;
   cs.extraDocs = [...sel]; saveDraft(); render();
@@ -1435,7 +1436,7 @@ function fieldBlock(fields) {
     const head = h('div', { class: 't' }, PRO_LABEL[grp] || grp);
     if (isRole) {
       const base = proMap(grp), back = Object.fromEntries(Object.entries(base).map(([b, d]) => [d, b]));
-      head.append(h('label', { class: 'chk' + (same ? ' on' : ''), title: '打勾＝和設計人是同一位，資料自動帶入' },
+      head.append(h('label', { class: 'chk' + (same ? ' on' : '') },
         h('input', { type: 'checkbox', checked: same, onchange: e => { cs.proSame = cs.proSame || {}; cs.proSame[grp] = e.target.checked; saveDraft(); render(); } }), '同設計人'));
       if (!same) {
         const profs = S.settings.profiles['專技人員'] || [];
@@ -1454,7 +1455,7 @@ function fieldBlock(fields) {
     if (grp === '未登記欄位') head.append(h('span', { class: 'tag warn' }, '模板中有，但「欄位與勾選框」裡沒有登記，請確認不是打錯字'));
     if (same) {
       const who = cs.values['專技人員姓名'] || cs.values['執業機構名稱'] || '';
-      wrap.append(h('div', { class: 'grp' }, head, h('div', { class: 'muted', style: 'padding:2px 4px 6px' }, who ? `資料和設計人相同（${who}）。不同人時，把「同設計人」的勾拿掉再填。` : '資料和設計人相同。不同人時，把「同設計人」的勾拿掉再填。')));
+      wrap.append(h('div', { class: 'grp' }, head, h('div', { class: 'muted', style: 'padding:2px 4px 6px' }, who ? `同設計人（${who}）` : '同設計人')));
       continue;
     }
     const gg = h('div', { class: 'grid' });
@@ -1542,26 +1543,24 @@ function viewGen(main) {
   const cat = catById(cs.category);
   main.classList.add('gen-main');
   main.append(h('div', { class: 'genhead' }, h('h2', {}, '📝 文件產出'),
-    h('p', { class: 'lead' }, '照著 1、2、3… 往下填，右邊會即時顯示文件的樣子（', h('mark', { class: 'pvmiss' }, '黃色'), '＝還沒填，', h('span', { class: 'pvval' }, '藍字'), '＝已填好）。')));
+    h('p', { class: 'lead' }, h('mark', { class: 'pvmiss' }, '黃色'), '＝未填　', h('span', { class: 'pvval' }, '藍字'), '＝已填')));
   const left = h('div', { class: 'genleft' }), right = h('div', { class: 'pvpane', id: 'pvpane' });
   main.append(h('div', { class: 'genwrap' }, left, right));
   const ed = S.editing;
   if (ed) left.append(h('div', { class: 'editbar' },
     h('span', { class: 'eb-i' }, '✏️'),
     h('span', {}, '正在修正：', h('b', {}, ed.abbr || '（未命名）'), h('span', { class: 'muted' }, `（${ed.folder || ''}，上次產出 ${ed.at ? rocStamp(ed.at) : ''}）`)),
-    h('span', { class: 'muted' }, '改好後按最下面的「重新產出」，會存回原本的資料夾。'),
     h('button', { class: 'btn small', onclick: async () => {
       if (!await confirmBox('改為新案件', '保留目前填好的資料，但當成一個<b>新案件</b>，產出時會請你選擇新的案件資料夾。<br>原本的案件不受影響。', '改為新案件')) return;
       endEditing(); delete S.cs.caseId; saveDraft(); render(); } }, '改為新案件（保留資料）')));
   if (!ed && S.drafting) left.append(h('div', { class: 'editbar' },
     h('span', { class: 'eb-i' }, '📌'),
-    h('span', {}, '草稿：', h('b', {}, cs.abbr || cs.values['工程名稱'] || '（未命名）'), h('span', { class: 'muted' }, '（還沒產出文件）')),
-    h('span', { class: 'muted' }, '資料填齊後按最下面的「產出文件」；中途可以隨時按「存檔」。')));
+    h('span', {}, '草稿：', h('b', {}, cs.abbr || cs.values['工程名稱'] || '（未命名）'), h('span', { class: 'muted' }, '（還沒產出文件）'))));
   const extraN = caseDocs().filter(x => x.extra).length;
   left.append(h('div', { class: 'card genbar' },
     h('div', { class: 'gencat' }, h('span', { class: 'gc-l' }, '📂 案件類別'), categoryPicker(cat)),
     h('div', { class: 'bigbtns' },
-      bigBtn('💾', '存檔', '先存起來，之後到「③ 我的案件」繼續', saveCaseDraft, { cls: 'primary', title: '資料還不齊也可以先存，之後到「我的案件」繼續' }),
+      bigBtn('💾', '存檔', '可先存草稿', saveCaseDraft, { cls: 'primary', title: '可先存草稿' }),
       bigBtn('📚', '我的案件', '打開以前做過的案件', () => { S.tab = 'cases'; render(); }),
       bigBtn('➕', extraN ? `其他文件（${extraN}）` : '加入其他文件', '這次多產出一份資料庫裡的文件', pickExtraDocs, { id: 'btnExtraDocs' }),
       bigBtn('📥', '從資料夾載入', '讀取案件資料夾裡的案件資料', loadOldCase),
@@ -1597,7 +1596,7 @@ function viewGen(main) {
       n++;
       const done = stepDone(st.fields);
       const card = h('div', { class: 'card step' }, head(n, st.title, done, st.extra ? '➕' : null),
-        h('p', { class: 'hint' }, '📄 會用在：' + st.docs.map(cd => cd.doc.name).join('、') + (st.fields.length || st.checks.length ? '' : '（資料都已在前面的步驟填過，這一步不用再填）')));
+        h('p', { class: 'hint' }, '📄 會用在：' + st.docs.map(cd => cd.doc.name).join('、') + (st.fields.length || st.checks.length ? '' : '（免填）')));
       const dates = st.fields.filter(f => dateGroup.has(f)), rest = st.fields.filter(f => !dateGroup.has(f));
       if (dates.length) card.append(fieldBlock(dates));
       if (st.checks.length) card.append(checkBlock(st.checks));
@@ -1645,7 +1644,7 @@ function viewGen(main) {
     h('span', {}, S.editing ? '📁 存回原本的案件資料夾' : '📁 選擇案件資料夾，Word 檔存在那裡'));
   c5.append(res, flow, h('div', { class: 'genact' },
     bigBtn('🔍', '檢查資料', '看看還有哪裡沒填或填錯', () => { res.innerHTML = ''; res.append(msgList(validateCase())); }),
-    bigBtn(S.editing ? '🔄' : '🚀', S.editing ? '重新產出…' : '產出文件…', S.editing ? '先列出改了什麼，確認後存回原資料夾；舊檔備份到「_舊版」' : '選好資料夾後，所有 Word 檔一次產出', generate, { cls: 'primary huge' + (ready ? ' ready' : ''), id: 'btnGen' })));
+    bigBtn(S.editing ? '🔄' : '🚀', S.editing ? '重新產出…' : '產出文件…', S.editing ? '舊檔移到「_舊版」' : '選好資料夾後，所有 Word 檔一次產出', generate, { cls: 'primary huge' + (ready ? ' ready' : ''), id: 'btnGen' })));
   addCard(c5, '全部文件', cat ? caseDocs().filter(x => x.include) : [], ready);
   for (const [i, si] of stepInfo.entries()) stepper.append(h('button', { class: 'stp' + (si.done ? ' done' : ''), title: si.done ? '填好了，點一下跳到這一步' : '點一下跳到這一步', onclick: () => { const c = $('#step-' + i); c && c.scrollIntoView({ behavior: 'smooth', block: 'start' }); setPvStep(i); } },
     h('span', { class: 'sn' }, si.done ? '✔' : String(i + 1)), h('span', { class: 'sl' }, si.title)));
@@ -1764,7 +1763,7 @@ function updatePvEdits(cd) {
   const bar = $('#pvedits'); if (!bar) return;
   bar.innerHTML = '';
   const ed = docEdits(cd), n = ed ? Object.keys(ed).length : 0;
-  if (!n) { bar.append(h('span', {}, '點預覽中的文字，可以直接修改這份文件的內容。')); return; }
+  if (!n) { bar.append(h('span', {}, '點文字即可修改')); return; }
   bar.append(h('span', {}, '這份文件已修改 ', h('b', {}, n + ' 段'), '（標黃底線）'),
     h('button', { class: 'btn small', onclick: () => saveTplVariant(cd) }, '另存為模板版本…'),
     h('button', { class: 'btn small', onclick: async () => {
@@ -1811,9 +1810,8 @@ async function saveTplVariant(cd) {
   const inp = h('input', { type: 'text', style: 'width:100%', placeholder: '例如：倉儲用' });
   const err = h('div', { class: 'ederr' });
   const box = h('div', {},
-    h('p', {}, `把「${cd.doc.name}」修改後的內容存成新的模板版本。之後在最後一步的「版本」就能選用，同事也看得到。`),
-    h('label', { class: 'f' }, h('span', {}, '版本名稱'), inp), err,
-    h('p', { class: 'muted', style: 'margin-top:8px' }, '大括號 {…} 的自動帶入欄位會保留，下次使用時會換成新案件的資料。'));
+    h('p', {}, `「${cd.doc.name}」存成新版本（同事可用）`),
+    h('label', { class: 'f' }, h('span', {}, '版本名稱'), inp), err);
   let label;
   for (;;) {
     setTimeout(() => inp.focus(), 50);
@@ -1953,7 +1951,7 @@ async function saveCaseDraft() {
   } catch (e) { await modal('存檔失敗', esc(e.message)); }
 }
 async function deleteDraft(c) {
-  if (!await confirmBox('刪除草稿', `確定要刪除草稿「${esc(c.abbr || c.title || '（未命名）')}」嗎？刪除後無法復原。`, '刪除')) return;
+  if (!await confirmBox('刪除草稿', `刪除草稿「${esc(c.abbr || c.title || '（未命名）')}」？無法復原`, '刪除')) return;
   try {
     await updateLogEntry(c.owner, c.id, () => null);
     if (S.drafting && S.drafting.id === c.id) endDrafting();
@@ -1991,9 +1989,8 @@ async function logCase(dir, record, owner) {
   await writeFile(ldir, name, JSON.stringify(log, null, 1));
 }
 function viewCases(main) {
-  main.append(h('h2', {}, '我的案件'),
-    h('p', { class: 'lead' }, '每次產出文件都會自動記在這裡；資料還不齊時按「存檔」，會以草稿記在這裡。發現資料填錯時，按「打開修正」，改好後按「重新產出」，就會存回原本的案件資料夾。'));
-  if (userName() === '未署名') main.append(h('div', { class: 'card', style: 'background:var(--warn-soft)' }, '右上角還沒填使用者名稱，案件會記在「未署名」底下。請先填上你的名字。'));
+  main.append(h('h2', {}, '我的案件'));
+  if (userName() === '未署名') main.append(h('div', { class: 'card', style: 'background:var(--warn-soft)' }, '請先在右上角填名字'));
   const q = h('input', { type: 'text', placeholder: '搜尋工程名稱、縮寫、資料夾…', style: 'flex:1;min-width:220px', value: S.caseQ || '' });
   const all = h('input', { type: 'checkbox', checked: !!S.caseAll });
   const tb = h('tbody'), info = h('p', { class: 'muted' }, '讀取中…');
@@ -2006,7 +2003,7 @@ function viewCases(main) {
     const k = (S.caseQ || '').trim().toLowerCase();
     const rows = list.filter(c => !k || [c.title, c.abbr, c.folder, c.categoryName, c.owner].some(x => String(x || '').toLowerCase().includes(k)));
     tb.innerHTML = '';
-    info.textContent = list.length ? `共 ${list.length} 件${k ? `，符合搜尋的有 ${rows.length} 件` : ''}` : '還沒有案件紀錄。產出文件或按「存檔」後，案件會出現在這裡。';
+    info.textContent = list.length ? `共 ${list.length} 件${k ? `，符合搜尋的有 ${rows.length} 件` : ''}` : '尚無案件';
     for (const c of rows) tb.append(h('tr', {},
       h('td', {}, c.title || '—'), h('td', {}, c.abbr || ''), h('td', {}, c.categoryName || ''),
       c.status === 'draft' ? h('td', {}, h('span', { class: 'tag' }, '未產出（草稿）')) : h('td', { class: 'mono', title: c.path || '' }, c.folder || '',
@@ -2109,7 +2106,7 @@ async function regenerate() {
       h('td', {}, r.cb), h('td', { class: 'mono' }, fileName(r.cd.doc.no, cs.abbr, r.cd.doc.name, '.docx')),
       h('td', { class: r.pre ? '' : 'muted', style: 'font-size:13px' }, r.why.length ? r.why.join('、') : '沒有受影響'))))),
     dropped.length ? h('p', { style: 'margin-top:8px' }, h('b', {}, '不再需要的文件：'), dropped.map(o => o.file).join('、'), '（會移到「_舊版」）') : null,
-    h('p', { class: 'muted', style: 'margin-top:10px' }, '重新產出的文件如果已經用過印，需要重新用印。被取代的舊檔會移到案件資料夾的「_舊版」。'));
+    h('p', { class: 'muted', style: 'margin-top:10px' }, '已用印的需重新用印'));
   if (!await modal('重新產出・' + (cs.abbr || ''), box, [{ label: '取消', value: false }, { label: '重新產出勾選的文件', value: true, primary: true }])) return;
   const sel = rows.filter(r => r.cb.checked);
   if (!sel.length && !dropped.length) { toast('沒有勾選任何文件'); return; }
@@ -2157,7 +2154,7 @@ function scanTargets() {
 const scanNewName = d => fileName(d.no, S.scan.caseInfo.abbr, d.name, '.pdf');
 function viewScan(main) {
   const sc = S.scan;
-  main.append(h('h2', {}, '掃描檔改名'), h('p', { class: 'lead' }, '匯入用印完成的掃描 PDF（一份文件一個檔），逐一點選預覽、選擇對應的文件，系統會依「項次＋縮寫＋文件名稱」改名並存到指定位置。'));
+  main.append(h('h2', {}, '掃描檔改名'), h('p', { class: 'lead' }, '選掃描檔 → 對應文件 → 改名'));
   const c1 = h('div', { class: 'card' }, h('h3', {}, h('span', { class: 'n' }, '1'), '選擇案件'));
   c1.append(h('div', { class: 'row' },
     h('button', { class: 'btn primary', onclick: scanLoadCase }, '從案件資料夾讀取'),
@@ -2274,7 +2271,7 @@ async function scanRun() {
 
 /* ==================== 案件類別 ==================== */
 function viewCats(main) {
-  main.append(h('h2', {}, '案件類別'), h('p', { class: 'lead' }, '設定每種案件需要哪些文件、資料檢查表預設勾哪些項目、勾選框預設勾哪些。修改後會自動儲存到共用的設定檔。'));
+  main.append(h('h2', {}, '案件類別'), h('p', { class: 'lead' }, '修改自動儲存，同事共用'));
   const st = S.settings;
   main.append(h('div', { class: 'card' }, h('div', { class: 'row' },
     h('button', { class: 'btn primary', onclick: () => { st.categories.push({ id: 'c' + uid(), name: '新類別', docIds: [], needed: [], checks: [], steps: [] }); saveSettings(); render(); } }, '＋ 新增類別'))));
@@ -2299,7 +2296,7 @@ function viewCats(main) {
       h('button', { class: 'btn small', disabled: i === 0, onclick: () => { [cat.steps[i - 1], cat.steps[i]] = [cat.steps[i], cat.steps[i - 1]]; saveSettings(); render(); } }, '↑'),
       h('button', { class: 'btn small danger', onclick: () => { cat.steps.splice(i, 1); saveSettings(); render(); } }, '刪除'))));
     const loose = stepDocs.filter(d => !cat.steps.some(s => s.docIds.includes(d.id)));
-    card.append(h('div', { class: 'grp' }, h('div', { class: 't' }, '「文件產出」頁的填寫步驟', h('span', { class: 'muted', style: 'font-weight:400' }, '每個欄位只會出現在第一個用到它的步驟；資料檢查表與類別檔名固定排在最後')), stBox,
+    card.append(h('div', { class: 'grp' }, h('div', { class: 't' }, '「文件產出」頁的填寫步驟'), stBox,
       loose.length ? h('p', { class: 'muted' }, '未排入步驟的文件（會放在最後一個「其他文件」步驟）：' + loose.map(d => d.name).join('、')) : null,
       h('button', { class: 'btn small', onclick: () => { cat.steps.push({ title: `第 ${cat.steps.length + 1} 步`, docIds: [] }); saveSettings(); render(); } }, '＋ 新增步驟')));
     const items = checklistItems(cat);
@@ -2317,7 +2314,7 @@ function viewCats(main) {
 /* ==================== 文件設定 ==================== */
 function viewDocs(main) {
   const st = S.settings;
-  main.append(h('h2', {}, '文件設定'), h('p', { class: 'lead' }, '每份文件的名稱（用於檔名）、項次（檔名前的編號，對應資料檢查表；空白＝不編號）、使用哪個模板、需要誰用印。一份文件可以有多個版本（例如一般版／工廠版），產出時再選。「其他文件」打勾的，會放進其他文件資料庫，文件產出時可以隨時加入。'));
+  main.append(h('h2', {}, '文件設定'));
   const tplOpts = S.tplFiles.map(f => f.name);
   const tb = h('tbody');
   for (const d of st.docs.slice().sort((a, b) => a.no - b.no)) {
@@ -2334,7 +2331,7 @@ function viewDocs(main) {
       tcell,
       h('td', {}, st.roles.map(r => h('label', { class: 'chk', style: 'margin:0 4px 4px 0' }, h('input', { type: 'checkbox', checked: d.stamps.includes(r), onchange: e => { d.stamps = e.target.checked ? [...d.stamps, r] : d.stamps.filter(x => x !== r); saveSettings(); } }), r))),
       h('td', {}, h('input', { type: 'checkbox', checked: !!d.checklist, title: '這份是資料檢查表（會依項次自動勾選）', onchange: e => { d.checklist = e.target.checked; saveSettings(); } })),
-      h('td', {}, h('input', { type: 'checkbox', checked: !!d.pool, title: '放進「其他文件資料庫」：文件產出時可以隨時按「加入其他文件」選它', onchange: e => { d.pool = e.target.checked; saveSettings(); } })),
+      h('td', {}, h('input', { type: 'checkbox', checked: !!d.pool, title: '放進「其他文件資料庫」', onchange: e => { d.pool = e.target.checked; saveSettings(); } })),
       h('td', {}, h('button', { class: 'btn small danger', onclick: async () => {
         const used = st.categories.filter(c => c.docIds.includes(d.id)).map(c => c.name);
         if (await confirmBox('刪除文件', `確定刪除「${esc(d.name)}」？${used.length ? '<br>會一併從這些類別移除：' + esc(used.join('、')) : ''}`, '刪除')) {
@@ -2355,7 +2352,7 @@ function viewDocs(main) {
 /* ==================== 模板與版本 ==================== */
 function viewTpls(main) {
   const st = S.settings;
-  main.append(h('h2', {}, '模板與版本'), h('p', { class: 'lead' }, '模板放在系統資料夾的 templates 子資料夾。直接用 Word 修改模板後存檔，系統下次開啟或按「重新掃描」就會記錄新版本與更新日期。'));
+  main.append(h('h2', {}, '模板與版本'), h('p', { class: 'lead' }, '用 Word 改完存檔，按「重新掃描」'));
   main.append(h('div', { class: 'card' }, h('div', { class: 'row' },
     h('button', { class: 'btn primary', onclick: async () => { await scanTemplates(); render(); toast('已重新掃描模板'); } }, '重新掃描'),
     h('button', { class: 'btn', onclick: addTemplate }, '＋ 加入新模板檔…'),
@@ -2510,7 +2507,7 @@ async function customTemplate(file) {
     step(1, '用滑鼠在左邊選取要自動填入的文字', h('p', { class: 'muted' }, '例如選取地址「臺中市西屯區…」。'), selIn),
     step(2, '選擇要換成哪個欄位', fieldSel, newIn),
     step(3, '按下按鈕換成欄位', h('div', { class: 'row' }, h('button', { class: 'btn primary', id: 'ctplApply', onclick: apply }, '➜ 換成欄位'), undoBtn),
-      h('p', { class: 'muted', style: 'font-size:13px' }, '文件中所有相同的文字都會一起換掉，換好的地方左邊會變成綠色。'), doneList, existing),
+      h('p', { class: 'muted', style: 'font-size:13px' }, '相同文字會一起換'), doneList, existing),
     step(4, '取名並儲存',
       h('label', { class: 'f' }, '文件名稱（產出的檔名會用到）', nameIn),
       h('label', { class: 'f' }, '項次（檔名前的編號，空白＝不編號）', noIn),
@@ -2538,7 +2535,7 @@ async function addTemplate() {
 /* ==================== 常用資料 ==================== */
 function viewProfiles(main) {
   const st = S.settings;
-  main.append(h('h2', {}, '常用資料'), h('p', { class: 'lead' }, '經常重複使用的業主、專技人員、建築師資料。在「文件產出」頁可以一鍵帶入，也可以從那裡「存為常用資料」。'));
+  main.append(h('h2', {}, '常用資料'));
   for (const grp of st.profileGroups) {
     const fields = st.fields.filter(f => f.group === grp);
     const list = st.profiles[grp] || (st.profiles[grp] = []);
@@ -2560,7 +2557,7 @@ function viewProfiles(main) {
 /* ==================== 欄位與勾選框 ==================== */
 function viewFields(main) {
   const st = S.settings;
-  main.append(h('h2', {}, '欄位與勾選框'), h('p', { class: 'lead' }, '登記模板中使用的 {欄位名稱}。名稱必須和模板裡的標記一字不差。「必填」的欄位沒填時，產出前會提醒。'));
+  main.append(h('h2', {}, '欄位與勾選框'), h('p', { class: 'lead' }, '名稱須與模板標記相同'));
   const allUnknown = [...new Set(Object.values(S.tplInfo).flatMap(i => i.unknown || []))];
   if (allUnknown.length) main.append(h('div', { class: 'card' }, msgList([{ type: 'warn', text: '模板中有未登記的欄位：' + allUnknown.join('、') }]),
     h('div', { class: 'row', style: 'margin-top:8px' }, allUnknown.map(k => h('button', { class: 'btn small', onclick: () => { st.fields.push({ name: k, group: '案件資料', required: true, options: [] }); saveSettings(); scanTemplates().then(render); } }, `加入「${k}」`)))));
@@ -2581,7 +2578,7 @@ function viewFields(main) {
   const allChecks = [...new Set(Object.values(S.tplInfo).flatMap(i => Object.keys(i.checks)))].filter(k => !/^[有無]-/.test(k));
   const grouped = new Set(st.checkGroups.filter(g => !g.pairs).flatMap(g => g.items));
   main.append(h('div', { class: 'card' }, h('h3', {}, '勾選框分組'),
-    h('p', { class: 'muted', style: 'margin-top:-6px' }, '只影響「文件產出」頁的排列方式。成對的有／無勾選框請在模板中寫成 {□有-項目名稱}{□無-項目名稱}，系統會顯示成一個「有／無」選單。'),
+    h('p', { class: 'muted', style: 'margin-top:-6px' }, '只影響排列順序'),
     st.checkGroups.map((g, i) => h('div', { class: 'row', style: 'margin-bottom:8px;flex-wrap:nowrap' },
       h('input', { type: 'text', value: g.name, style: 'width:120px', onchange: e => { g.name = e.target.value.trim(); saveSettings(); } }), g.pairs ? h('span', { class: 'tag' }, '有／無') : null,
       h('input', { type: 'text', value: g.items.join('、'), style: 'flex:1', onchange: e => { g.items = e.target.value.split(/[、,，]/).map(s => s.trim()).filter(Boolean); saveSettings(); render(); } }),
@@ -2657,7 +2654,7 @@ const PE_IC = {
 const peIcon = (k, size) => h('span', { html: `<svg viewBox="0 0 24 24"${size ? ` width="${size}" height="${size}"` : ''}>${PE_IC[k]}</svg>`, style: 'display:inline-flex' });
 const PE_TOOLS = [['select', '選取、移動（V）', 'v'], ['text', '文字（T）', 't'], ['rect', '框線（R）', 'r'], ['ellipse', '圓圈（O）', 'o'], ['cloud', '雲朵線（C）', 'c'],
   ['line', '直線（L）', 'l'], ['arrow', '箭頭（A）', 'a'], ['pen', '手寫筆（P）', 'p'], ['hl', '螢光筆（H）', 'h'], ['eraser', '橡皮擦：點或拖過標註就刪除（E）', 'e'],
-  ['image', '插入圖片（I）', 'i'], ['stamp', '印章庫（S）', 's'], ['objdel', '刪除原有物件：點選或拖曳框選 PDF 上本來就有的文字、線條、圖片，再按 Delete（D）', 'd']];
+  ['image', '插入圖片（I）', 'i'], ['stamp', '印章庫（S）', 's'], ['objdel', '刪原有物件（D）', 'd']];
 const PE_FILLS = ['#ffffff', '#fff3a0', '#ffd9d9', '#d9e8ff', '#dcf3dc', '#eeeeee'];
 const PE_ITAL = 0.21; // 斜體的傾斜量（約 12 度）
 const PE_STAMP_DIR = '印章庫', PE_STAMP_META = '印章庫.json';
@@ -3073,11 +3070,11 @@ function peRender() {
     peAb('folder', '開啟', { title: '開啟編輯紀錄（.pdfedit）', onclick: () => pePickFiles('.pdfedit', false) }),
     has ? peAb('noann', '清註解', { id: 'peStripAnn', title: '清除原有註解：把 PDF 原本就有的註解、批註、連結、表單欄位全部清除', onclick: () => peStripAnnots() }) : null,
     h('span', { class: 'pe-sp' }),
-    has ? peAb('pgnum', '頁碼', { id: 'peNumBtn', title: '批次插入頁碼及圖名：每頁印在同一個位置', onclick: () => peNumDialog() }) : null,
+    has ? peAb('pgnum', '頁碼', { id: 'peNumBtn', title: '批次頁碼、圖名', onclick: () => peNumDialog() }) : null,
     has ? h('span', { class: 'pe-size', id: 'peSize' }) : null,
     has ? peAb('save', '存紀錄', { title: '存編輯紀錄：把目前的合併與標註存起來，之後可以再打開繼續修改', onclick: () => peSaveRecordOnly() }) : null,
     has ? peAb('download', '匯出', { cls: 'primary', id: 'peExport', title: '匯出 PDF', onclick: () => peExport() }) : null,
-    has ? peAb('undo', '重新開始', { id: 'peReset', title: '關閉目前的全部內容，回到空白畫面（會先詢問）', onclick: async () => { if (await confirmBox('全部清除', '目前的合併與標註會全部清除（已匯出的檔案不受影響）。確定嗎？', '清除')) { peClearAll(); peRender(); } } }) : null].filter(Boolean));
+    has ? peAb('undo', '重新開始', { id: 'peReset', title: '關閉目前的全部內容，回到空白畫面（會先詢問）', onclick: async () => { if (await confirmBox('全部清除', '清除目前所有內容？', '清除')) { peClearAll(); peRender(); } } }) : null].filter(Boolean));
   const srcs = $('#peSrcs'); srcs.innerHTML = ''; srcs.className = 'pe-srcs';
   for (const s of Object.values(PE.srcs)) {
     const n = PE.pages.filter(p => p.src === s.id).length;
@@ -3170,7 +3167,7 @@ function peGridBar() {
     peAb('rotl', '左轉', { cls: 'sm', disabled: !n, title: '選取的頁面向左轉', onclick: () => peRotate([...PE.sel], -90) }),
     peAb('rotr', '右轉', { cls: 'sm', disabled: !n, title: '選取的頁面向右轉', onclick: () => peRotate([...PE.sel], 90) }),
     peAb('file', '空白頁', { cls: 'sm', title: n ? '在選取頁後插入空白頁' : '最後加一頁空白頁', onclick: () => peBlank() }),
-    peAb('trash', n ? `刪除選取的 ${n} 頁` : '刪除選取頁', { cls: 'sm danger', disabled: !n, title: n ? `只刪除打勾的 ${n} 頁，其他頁不受影響（Delete；Ctrl+Z 可復原）` : '先在頁面左上角的圓圈打勾，再按這裡刪除', onclick: () => peDeletePages([...PE.sel]) }),
+    peAb('trash', n ? `刪除選取的 ${n} 頁` : '刪除選取頁', { cls: 'sm danger', disabled: !n, title: n ? '刪除打勾頁（Delete）' : '請先打勾', onclick: () => peDeletePages([...PE.sel]) }),
     h('span', { class: 'pe-vsep' }), peIcon('thumbS'),
     h('input', { type: 'range', min: 90, max: 280, step: 10, value: PE.thumb, title: '縮圖大小', style: 'width:90px', onchange: e => { PE.thumb = +e.target.value; peRender(); } }), peIcon('thumbL'));
 }
@@ -3465,16 +3462,16 @@ function peToolbar() {
       g2.append(note('點選或拖曳框選（Shift＝加選）'),
         peAb('trash', k ? `刪除 ${k} 個` : '刪除', { cls: 'danger', disabled: !k, title: '刪除選取的物件（Delete）', onclick: () => peObjDelete() }));
       if (n) g2.append(peAb('undo', `還原 ${n} 個`, { title: '還原所有已刪除的原有物件', onclick: () => peObjRestoreAll() }));
-    } else if (PE.tool === 'place' && PE.placing) g2.append(note(`點一下放置「${PE.placing.name || '圖片'}」・拖曳指定大小・Esc 結束`));
+    } else if (PE.tool === 'place' && PE.placing) g2.append(note(`點一下放置・拖曳定大小・Esc 結束`));
     else if (peSelAnns().length > 1) g2.append(note(`已選 ${peSelAnns().length} 個・拖曳＝一起移動，Ctrl+C 複製，Delete 刪除`));
-    else g2.append(note(PE.tool === 'eraser' ? '點或拖過標註＝刪除' : '點選或拖曳框選標註（Shift＝加選）；點兩下改文字'));
+    else g2.append(note(PE.tool === 'eraser' ? '點或拖過標註＝刪除' : 'Shift 加選・點兩下改字'));
   }
   const nSel = peSelAnns().length;
   const g8 = h('div', { class: 'pe-tg' },
     h('button', { class: 'pe-ib', id: 'peCopy', title: '複製選取的標註（Ctrl+C）', disabled: !nSel, onclick: () => peCopy() }, peIcon('copy')),
     h('button', { class: 'pe-ib', id: 'pePaste', title: '貼上（Ctrl+V）：貼到滑鼠指著的那一頁', disabled: !PE.clip, onclick: () => pePaste() }, peIcon('paste')),
-    peAb('pastem', '貼到多頁', { id: 'pePasteMany', cls: 'sm', title: '把選取（或剛複製）的標註一次貼到很多頁的相同位置', disabled: !nSel && !PE.clip, onclick: () => pePasteMany() }),
-    h('button', { class: 'pe-ib' + (PE.snap ? ' on' : ''), id: 'peSnap', title: PE.snap ? '參考線吸附：開（拖曳時靠近中線或其他物件會自動吸附；按住 Alt 暫時不吸附）' : '參考線吸附：關', onclick: () => { PE.snap = !PE.snap; ls.set('peSnap', PE.snap); peToolbar(); } }, peIcon('snap')));
+    peAb('pastem', '貼到多頁', { id: 'pePasteMany', cls: 'sm', title: '貼到多頁的相同位置', disabled: !nSel && !PE.clip, onclick: () => pePasteMany() }),
+    h('button', { class: 'pe-ib' + (PE.snap ? ' on' : ''), id: 'peSnap', title: PE.snap ? '吸附（Alt 暫停）' : '吸附：關', onclick: () => { PE.snap = !PE.snap; ls.set('peSnap', PE.snap); peToolbar(); } }, peIcon('snap')));
   const g4 = h('div', { class: 'pe-tg' },
     h('button', { class: 'pe-ib', title: '復原（Ctrl+Z）', disabled: !PE.undo.length, onclick: () => peUndo(false) }, peIcon('undo')),
     h('button', { class: 'pe-ib', title: '重做（Ctrl+Y）', disabled: !PE.redo.length, onclick: () => peUndo(true) }, peIcon('redo')),
@@ -3486,7 +3483,7 @@ function peToolbar() {
     h('button', { class: 'pe-ib', title: '符合寬度', onclick: () => peZoom('fit') }, peIcon('fit')),
     h('span', { class: 'pe-zoom', id: 'pePgNo', style: 'min-width:70px' }));
   const r1 = h('div', { class: 'pe-tr' }, ...g1s, g4, g5), r2 = h('div', { class: 'pe-tr sub' }, PE.tool === 'objdel' ? null : g8, g2, g3, g6, g7);
-  if (PE.font === null) r1.append(h('span', { class: 'pe-note', title: `未找到字型檔：文字框會以圖片方式匯出。把中文字型檔（.otf 或 .ttf）放在系統資料夾的「${PE_FONT_DIR}」資料夾裡，文字就會以向量方式匯出。` }, peIcon('warn', 16), ' 無字型檔'));
+  if (PE.font === null) r1.append(h('span', { class: 'pe-note', title: `請在「${PE_FONT_DIR}」資料夾放中文字型` }, peIcon('warn', 16), ' 無字型檔'));
   [g2, g3, g4, g5, g6, g7].forEach(g => { if (!g.children.length) g.remove(); });
   tb.append(r1, r2);
   peToolbarPage();
@@ -3839,7 +3836,7 @@ async function pePasteMany() {
   const body = h('div', {},
     h('p', { style: 'margin-top:0' }, `把 ${clip.anns.length} 個標註貼到下列頁面的相同位置：`),
     h('div', { class: 'pe-scope' }, h('label', {}, all, `全部 ${n} 頁`), h('label', {}, part, '指定頁面', inp)),
-    err, h('p', { class: 'muted' }, '已經有相同內容的頁面（例如原本那一頁）會自動略過。紙張大小不同時，以最靠近的角落為準。'));
+    err);
   let r;
   for (;;) {
     if (!await modal('貼到多頁', body, [{ label: '取消', value: false }, { label: '貼上', value: true, primary: true }])) return;
@@ -3969,7 +3966,7 @@ async function peNumDialog(focusPid) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'pe-ov pe-nov');
     const canvas = h('canvas', {}), page = h('div', { class: 'pe-npage', style: `width:${Math.round(W * s)}px;height:${Math.round(H * s)}px` }, canvas, svg);
-    stage.innerHTML = ''; stage.append(h('div', { class: 'pe-ncap' }, `預覽：第 ${indexOf(pg.id) + 1} 頁（把紅色頁碼拖到想要的位置）`), page);
+    stage.innerHTML = ''; stage.append(h('div', { class: 'pe-ncap' }, `第 ${indexOf(pg.id) + 1} 頁（可拖曳頁碼）`), page);
     pv = { pid: pg.id, W, H, s, svg, big: null, bs: 1, box: null };
     const me = pv;
     svg.addEventListener('pointerdown', e => {
@@ -4114,7 +4111,7 @@ async function peNumDialog(focusPid) {
 
   ov.append(h('div', { class: 'modal pe-nmodal' }, h('div', { class: 'hd' }, '批次頁碼及圖名'),
     h('div', { class: 'bd' }, tabs, h('div', { class: 'pe-ncols' },
-      h('div', { class: 'pe-nleft' }, form, err, warn, h('div', { class: 'muted pe-nhint' }, '圖名可以從 Excel 複製一整欄：點第一頁的圖名欄，按 Ctrl+V。'), list),
+      h('div', { class: 'pe-nleft' }, form, err, warn, h('div', { class: 'muted pe-nhint' }, '可從 Excel 整欄貼上'), list),
       h('div', { class: 'pe-nright' }, stage, h('div', { class: 'pe-ncap' }, '放大看'), zoomC, where))), ft));
   document.body.append(ov);
   buildAll();
@@ -4626,7 +4623,7 @@ async function peSizeUpdate() {
     const part = (label, b) => h('span', { class: 'pe-szp' + (b > lim ? ' over' : '') }, label, h('b', {}, '約 ' + peMB(b)), b > lim ? h('i', {}, `超過 ${PE.limitMB} MB`) : null);
     el.append(part(`全部 ${PE.pages.length} 頁`, all));
     if (sz != null) el.append(part(`選取 ${sel.length} 頁`, sz));
-    el.title = `上傳限制 ${PE.limitMB} MB（可在匯出時修改）。大小是預估值，匯出時會先做不傷畫質的壓縮；超過限制會自動分割成多個檔案。`;
+    el.title = `預估大小・上限 ${PE.limitMB} MB`;
     for (const pg of PE.pages) { // 每一頁單獨的大小
       const c = document.querySelector(`.pe-csz[data-szid="${pg.id}"]`); if (!c) continue;
       const b = await peEstimate([pg]); if (run !== peSizeRun) return;
@@ -4692,7 +4689,7 @@ async function peOversizeDialog(pg, num, solo, lim) {
   const { W, H } = peDims(pg);
   opts = opts.filter(d => W * H * (d / 72) ** 2 <= 1.2e8).slice(0, 5);
   if (!opts.length) opts = [Math.max(50, Math.round(native * 0.7))];
-  const res = {}, rows = h('div', { class: 'pe-dpis' }), prevBox = h('div', { class: 'pe-dpiprev muted' }, '選一個解析度可以看清晰度預覽');
+  const res = {}, rows = h('div', { class: 'pe-dpis' }), prevBox = h('div', { class: 'pe-dpiprev muted' }, '點選可預覽');
   let pick = null;
   const show = d => {
     pick = d; rows.querySelectorAll('.pe-dpi').forEach(r => r.classList.toggle('on', +r.dataset.d === d));
@@ -4706,10 +4703,9 @@ async function peOversizeDialog(pg, num, solo, lim) {
     rows.append(row);
   }
   const body = h('div', {},
-    h('p', { style: 'margin-top:0' }, `第 ${num} 頁單獨就有 ${peMB(solo)}，超過上傳限制 ${PE.limitMB} MB，沒辦法靠分割解決。`),
-    h('p', {}, native ? `這一頁的掃描圖原本約 ${native} dpi。可以把這一頁重新存成一整張圖片來縮小（其他頁不受影響）：` : '這一頁可以轉成圖片來縮小（其他頁不受影響）：'),
-    rows, prevBox,
-    h('p', { class: 'muted', style: 'margin-bottom:0' }, '解析度越低檔案越小，但越模糊；會先幫你選符合限制裡最高的那個。在這頁畫的標註仍然是清楚的向量。'));
+    h('p', { style: 'margin-top:0' }, `第 ${num} 頁 ${peMB(solo)}，超過 ${PE.limitMB} MB`),
+    h('p', {}, native ? `原本約 ${native} dpi，請選解析度` : '請選解析度'),
+    rows, prevBox);
   const pr = modal('這一頁太大', body, [{ label: '取消匯出', value: false }, { label: '這頁維持原樣（會超過限制）', value: 'keep' }, { label: '使用選取的解析度', value: 'use', primary: true }]);
   const useBtn = () => [...document.querySelectorAll('.modal .ft .btn')].find(b => b.textContent === '使用選取的解析度');
   if (useBtn()) useBtn().disabled = true;
@@ -4770,9 +4766,8 @@ async function peCompressDialog(pages, total, lim) {
     h('b', {}, `${d} dpi`), h('span', { class: 'sz' }, '等待試算'), h('span', { class: 'ok' })));
   const nd = [...new Set(scans.map(x => x.d))].sort((a, b) => b - a);
   const body = h('div', {},
-    h('p', { style: 'margin-top:0' }, `檔案約 ${peMB(total)}，超過上傳限制 ${PE.limitMB} MB。可以把 ${scans.length} 頁掃描頁（原本約 ${nd.slice(0, 3).join('、')} dpi）降低解析度，壓縮成單一檔案${pages.length - scans.length ? `；其他 ${pages.length - scans.length} 頁（向量圖）不受影響` : ''}。`),
-    rows, prevBox,
-    h('p', { class: 'muted', style: 'margin-bottom:0' }, '解析度越低檔案越小，但越模糊；會先幫你選符合限制裡最高的那個。在頁面上畫的標註仍然是清楚的向量。'));
+    h('p', { style: 'margin-top:0' }, `檔案約 ${peMB(total)}，超過 ${PE.limitMB} MB。請選 ${scans.length} 頁掃描頁的解析度`),
+    rows, prevBox);
   const pr = modal('檔案太大，壓縮成單一檔案', body, [{ label: '取消匯出', value: false }, { label: '改成分割（畫質不變）', value: 'split' }, { label: '使用選取的解析度', value: 'use', primary: true }]);
   const useBtn = () => [...document.querySelectorAll('.modal .ft .btn')].find(b => b.textContent === '使用選取的解析度');
   if (useBtn()) useBtn().disabled = true;
@@ -5010,7 +5005,7 @@ async function peStripAnnots() {
   } catch (e) { peBusy(); await modal('無法檢查註解', esc(e.message || String(e))); return; }
   peBusy();
   if (!n) { toast('沒有需要清除的原有註解'); return; }
-  if (!await confirmBox('清除原有註解', `共 ${pages.length} 頁、${n} 個原有註解（批註、文字方塊、圖章、連結、表單欄位等）。<br>清除後畫面與匯出的 PDF 都不會再有這些註解；在這裡加的標註不受影響。<br>可以按 Ctrl+Z 復原。`, '清除')) return;
+  if (!await confirmBox('清除原有註解', `清除 ${pages.length} 頁的 ${n} 個註解？（可復原）`, '清除')) return;
   pePush(); pages.forEach(p => { p.noAnn = true; }); peRender();
   toast(`已清除 ${n} 個原有註解`);
 }
@@ -5070,7 +5065,7 @@ async function peImageDialog(file, opt = {}) {
   ko.addEventListener('change', () => { ko.parentNode.classList.toggle('on', ko.checked); redraw(); });
   save.addEventListener('change', () => save.parentNode.classList.toggle('on', save.checked));
   const body = h('div', {}, prev,
-    h('label', { class: 'chk' + (ko.checked ? ' on' : '') }, ko, '去除白色背景（適合掃描的印章、簽名；蓋在圖上不會擋到線條）'),
+    h('label', { class: 'chk' + (ko.checked ? ' on' : '') }, ko, '去除白底'),
     h('div', { class: 'pe-imgopt' }, h('b', {}, '寬度'), wcm, h('span', {}, '公分'), h('span', { class: 'muted' }, '（放上去之後還可以拖曳調整）')),
     opt.lockSave ? h('div', { class: 'pe-imgopt' }, h('b', {}, '印章名稱'), nm)
       : h('div', { class: 'pe-imgopt' }, h('label', { class: 'chk' + (save.checked ? ' on' : ''), style: 'margin:0' }, save, '同時存到印章庫，名稱'), nm),
@@ -5139,7 +5134,7 @@ async function peStampLib() {
     const close = v => { ov.remove(); urls.forEach(u => URL.revokeObjectURL(u)); res(v); };
     const grid = h('div', { class: 'pe-stamps' });
     const empty = h('p', { class: 'muted', style: 'margin:6px 0 0' }, !S.root ? '要先開啟系統資料夾，才能使用印章庫。'
-      : '印章庫還是空的。按「＋ 從圖片新增」加入掃描的印章或簽名圖檔（可以自動去除白底），存好之後同事也能使用。');
+      : '尚無印章');
     const refresh = () => { empty.style.display = grid.children.length ? 'none' : ''; grid.style.display = grid.children.length ? '' : 'none'; };
     for (const fn of names) {
       const card = h('div', { class: 'pe-stamp', title: '點一下開始蓋這個印章' });
@@ -5149,7 +5144,7 @@ async function peStampLib() {
       card.append(img, h('div', { class: 'nm' }, fn.replace(/\.(png|jpe?g)$/i, '')), h('div', { class: 'sz' }, w ? `寬 ${w} 公分` : ''),
         h('button', { class: 'del', title: '從印章庫刪除', onclick: async e => {
           e.stopPropagation();
-          if (!await confirmBox('刪除印章', `要從印章庫刪除「${esc(fn)}」嗎？同事的印章庫也會一起少掉這個印章。<br>已經蓋在 PDF 上的不受影響。`, '刪除')) return;
+          if (!await confirmBox('刪除印章', `刪除「${esc(fn)}」？同事也會看不到`, '刪除')) return;
           try { await dir.removeEntry(fn); const m = await peStampMeta(dir); delete m[fn]; await writeFile(dir, PE_STAMP_META, new Blob([JSON.stringify(m, null, 1)], { type: 'application/json' })); card.remove(); refresh(); delete PE.stampKeys[fn]; }
           catch (er) { await modal('刪除失敗', esc(er.message || String(er))); }
         } }, '×'));
@@ -5328,29 +5323,85 @@ async function pePickOut() {
   if (!NATIVE && !await ensurePerm(d)) return null;
   PE.outDir = d; return d;
 }
+// 每頁一個檔的預設檔名：有批次頁碼用「頁碼 圖名」（不含總頁數，檔名不能有斜線），沒有就用「原檔名_第N頁」
+const peSafeName = v => String(v || '').trim().replace(/[\\/:*?"<>|\t\r\n]/g, '_').replace(/\.pdf$/i, '').replace(/[. ]+$/, '');
+function pePageName(pg) {
+  if (pg.num) {
+    const list = PE.pages.filter(p => p.num && p.num.g === pg.num.g);
+    const n = peSafeName(peNumJoin(peNumCodeOf({ ...pg.num, total: false }, list.indexOf(pg), list.length), pg.num.name));
+    if (n) return n;
+  }
+  const s = pg.src && PE.srcs[pg.src];
+  return s ? `${peSafeName(s.name)}_第${pg.idx + 1}頁` : `空白_第${PE.pages.indexOf(pg) + 1}頁`;
+}
+// 重複的檔名加 (2)、(3)…
+function peUniqueNames(names) {
+  const used = new Set();
+  return names.map(n => { let v = n, k = 2; while (used.has(v.toLowerCase())) v = `${n}(${k++})`; used.add(v.toLowerCase()); return v; });
+}
+async function peExportEach(pages, base) {
+  const inputs = pages.map(pg => h('input', { type: 'text', class: 'pe-each', value: pePageName(pg), spellcheck: 'false' }));
+  const body = h('div', { class: 'pe-eachlist' }, ...pages.map((pg, i) => h('label', {}, h('b', {}, `第 ${PE.pages.indexOf(pg) + 1} 頁`), inputs[i], h('span', { class: 'muted' }, '.pdf'))));
+  if (!await modal(`檔名（${pages.length} 個）`, body, [{ label: '取消', value: false }, { label: '選擇資料夾', value: true, primary: true }])) return;
+  const names = peUniqueNames(inputs.map((el, i) => peSafeName(el.value) || pePageName(pages[i])));
+  const dir = await pePickOut(); if (!dir) return;
+  const lim = peLimit(), files = [];
+  try {
+    const all = names.map(n => n + '.pdf').concat(PE.keepRec ? [base + '.pdfedit'] : []), exist = [];
+    for (const n of all) if (await fileExists(dir, n)) exist.push(n);
+    if (exist.length && !await confirmBox('檔案已存在', `${exist.map(esc).join('<br>')}<br><br>要覆蓋嗎？`, '覆蓋')) return;
+    // 全部產生完（含超過限制的選擇）才寫入，中途取消不會留下一半的檔案
+    for (let i = 0; i < pages.length; i++) {
+      const pg = pages[i]; peBusy(`匯出中… ${i + 1} / ${pages.length}`);
+      let bytes = await peBuildPdf(null, { pages: [pg] });
+      if (bytes.length > lim && PE.overMode !== 'none') {
+        peBusy();
+        const r = await peOversizeDialog(pg, PE.pages.indexOf(pg) + 1, bytes.length, lim);
+        if (!r) return;
+        if (!r.keep) { peBusy('匯出中…'); bytes = await peBuildPdf(null, { pages: [pg], raster: { [pg.id]: r.dpi } }); }
+      }
+      files.push({ name: names[i], bytes });
+    }
+    peBusy('存檔中…');
+    for (const f of files) await writeFile(dir, f.name + '.pdf', new Blob([f.bytes], { type: 'application/pdf' }));
+    if (PE.keepRec) await writeFile(dir, base + '.pdfedit', new Blob([await peRecordZip()]));
+    PE.dirty = false;
+  } catch (e) { console.error(e); peBusy(); await modal('匯出失敗', esc(e.message || String(e))); return; }
+  finally { peBusy(); }
+  const list = files.map(f => `<li><span class="nm">${esc(f.name)}.pdf</span><b>${peMB(f.bytes.length)}</b>${f.bytes.length > lim ? '<span class="bad">⚠ 超過限制</span>' : '<span class="ok">✓</span>'}</li>`).join('');
+  const btns = [{ label: '關閉', value: false, primary: !NATIVE }];
+  if (NATIVE) btns.push({ label: '開啟資料夾', value: 'open', primary: true });
+  if (await modal(`已匯出 ${files.length} 個檔案`, `<ul class="pe-files">${list}</ul>`, btns) === 'open') nativeOpenFolder(dir);
+}
 async function peExport() {
   peCommitText();
   if (!PE.pages.length) return;
   const sel = PE.pages.filter(p => PE.sel.has(p.id)), canSel = sel.length > 0 && sel.length < PE.pages.length;
   const keep = h('input', { type: 'checkbox', checked: PE.keepRec }), nameIn = peNameInput();
   const lim = h('input', { type: 'number', class: 'pe-lim', min: 0.1, max: 2000, step: 0.5, value: PE.limitMB });
-  const ovm = [['compress', '壓縮成單一檔案（降低掃描頁的解析度，可選解析度）'], ['split', '分割成多個檔案（畫質不變）'], ['none', '不處理']].map(([v, t]) =>
+  const ovm = [['compress', '壓縮（掃描頁會變模糊）'], ['split', '分割（畫質不變）'], ['none', '不處理']].map(([v, t]) =>
     h('label', {}, h('input', { type: 'radio', name: 'peOver', value: v, checked: PE.overMode === v }), t));
+  const ovBox = h('div', { class: 'pe-scope' }, h('b', {}, '超過上傳限制時'), ...ovm);
+  const sync = () => { fnRow.style.display = ovBox.style.display = each.checked ? 'none' : ''; };
   const scAll = h('input', { type: 'radio', name: 'peScope', value: 'all', checked: true }), scSel = h('input', { type: 'radio', name: 'peScope', value: 'sel' });
   const eAll = h('span', { class: 'muted' }, '（計算大小中…）'), eSel = h('span', { class: 'muted' }, '（計算大小中…）');
   peEstimate(PE.pages).then(b => { eAll.textContent = `（約 ${peMB(b)}）`; }).catch(() => { eAll.textContent = ''; });
   if (canSel) peEstimate(sel).then(b => { eSel.textContent = `（約 ${peMB(b)}）`; }).catch(() => { eSel.textContent = ''; });
+  const one = h('input', { type: 'radio', name: 'peSplitEach', value: 'one', checked: !PE.each }), each = h('input', { type: 'radio', name: 'peSplitEach', value: 'each', checked: !!PE.each });
+  const fnRow = h('label', { class: 'pe-fn' }, h('b', {}, '檔名'), nameIn, h('span', { class: 'muted' }, '.pdf'));
   const body = h('div', {},
-    h('label', { class: 'pe-fn' }, h('b', {}, '檔名'), nameIn, h('span', { class: 'muted' }, '.pdf')),
+    h('div', { class: 'pe-scope' }, h('label', {}, one, '合併成一個檔'), h('label', {}, each, '每頁一個檔')),
+    fnRow,
     canSel ? h('div', { class: 'pe-scope' },
       h('label', {}, scAll, `全部 ${PE.pages.length} 頁`, eAll),
       h('label', {}, scSel, `只有選取的 ${sel.length} 頁`, eSel))
-      : h('p', { style: 'margin:0 0 12px' }, `會把 ${PE.pages.length} 頁合併成 PDF `, eAll, '，標註直接印在頁面上。'),
+      : h('p', { style: 'margin:0 0 12px' }, `共 ${PE.pages.length} 頁`, eAll),
     h('div', { class: 'pe-imgopt' }, h('b', {}, '上傳限制'), lim, h('span', {}, 'MB')),
-    h('div', { class: 'pe-scope' }, h('b', {}, '超過上傳限制時'), ...ovm),
-    h('label', { class: 'chk' + (PE.keepRec ? ' on' : '') }, keep, '同時存一份編輯紀錄（.pdfedit），之後可以打開繼續修改'),
-    h('p', { class: 'muted' }, '匯出時會先做不傷畫質的壓縮（相同的圖片、字型只存一份）。按「選擇資料夾並匯出」後，選擇要存放的資料夾。'));
+    ovBox,
+    h('label', { class: 'chk' + (PE.keepRec ? ' on' : '') }, keep, '同時存編輯紀錄'),
+    );
   keep.addEventListener('change', () => keep.parentNode.classList.toggle('on', keep.checked));
+  one.addEventListener('change', () => sync()); each.addEventListener('change', () => sync()); sync();
   const pr = modal('匯出 PDF', body, [{ label: '取消', value: false }, { label: '選擇資料夾並匯出', value: true, primary: true }]);
   setTimeout(() => { nameIn.focus(); nameIn.select(); }, 30);
   if (!await pr) return;
@@ -5359,6 +5410,8 @@ async function peExport() {
   PE.overMode = (body.querySelector('input[name="peOver"]:checked') || {}).value || 'split';
   ls.set('peLimitMB', PE.limitMB); ls.set('peOverMode', PE.overMode);
   const pages = canSel && scSel.checked ? sel : PE.pages, L = peLimit();
+  PE.each = each.checked;
+  if (PE.each) { return peExportEach(pages, base); }
   const dir = await pePickOut(); if (!dir) return;
   let files, total = 0;
   const rasterNote = [];
@@ -5415,7 +5468,7 @@ async function peExport() {
   let msg = `<p style="margin-top:0">已存到「${esc(dir.name)}」：</p><ul class="pe-files">${list}</ul>`;
   if (files.length === 1 && rasterNote.length) msg += `<p style="color:${over.length ? '#b3141f' : '#1f6b3a'}">原本約 ${peMB(total)}，已壓縮成單一檔案（${esc(rasterNote[0])}）${over.length ? `，仍超過上傳限制 ${PE.limitMB} MB` : `，${over.length ? '' : '✓ '}符合 ${PE.limitMB} MB 上傳限制`}。</p>`;
   else if (files.length > 1) msg += `<p>合併後約 ${peMB(total)}，超過上傳限制 ${PE.limitMB} MB，已依頁序<b>自動分割成 ${files.length} 個檔案</b>${over.length ? '' : '，每個都在限制以內'}。${rasterNote.length ? `${esc(rasterNote.join('、'))}，其他頁畫質沒有改變。` : '畫質沒有改變。'}</p>`;
-  else if (over.length) msg += `<p class="bad" style="color:#b3141f">⚠ 檔案 ${peMB(files[0].bytes.length)}，超過上傳限制 ${PE.limitMB} MB。${PE.overMode === 'none' ? '可以在匯出時選擇「壓縮成單一檔案」或「分割成多個檔案」。' : ''}</p>`;
+  else if (over.length) msg += `<p class="bad" style="color:#b3141f">⚠ 檔案 ${peMB(files[0].bytes.length)}，超過上傳限制 ${PE.limitMB} MB。${PE.overMode === 'none' ? '可在匯出時選「壓縮」或「分割」。' : ''}</p>`;
   else msg += `<p style="color:#1f6b3a">✓ 符合 ${PE.limitMB} MB 上傳限制。</p>`;
   if (over.length && files.length > 1) msg += `<p style="color:#b3141f">⚠ 有 ${over.length} 個檔案仍超過限制（選擇了「維持原樣」的頁面）。</p>`;
   const r = await modal(files.length > 1 ? '匯出完成（已自動分割）' : '匯出完成', msg, btns);
@@ -5424,8 +5477,7 @@ async function peExport() {
 async function peSaveRecordOnly() {
   peCommitText();
   const nameIn = peNameInput();
-  const pr = modal('存編輯紀錄', h('div', {}, h('label', { class: 'pe-fn' }, h('b', {}, '檔名'), nameIn, h('span', { class: 'muted' }, '.pdfedit')),
-    h('p', { class: 'muted' }, '編輯紀錄會保留合併的頁面與所有標註，之後按「開啟編輯紀錄」就能繼續修改。')), [{ label: '取消', value: false }, { label: '選擇資料夾並存檔', value: true, primary: true }]);
+  const pr = modal('存編輯紀錄', h('div', {}, h('label', { class: 'pe-fn' }, h('b', {}, '檔名'), nameIn, h('span', { class: 'muted' }, '.pdfedit'))), [{ label: '取消', value: false }, { label: '選擇資料夾並存檔', value: true, primary: true }]);
   setTimeout(() => { nameIn.focus(); nameIn.select(); }, 30);
   if (!await pr) return;
   PE.name = nameIn.value.trim();
@@ -5455,17 +5507,16 @@ async function peOpenRecord(file) {
 /* ==================== 說明 ==================== */
 function viewHelp(main) {
   main.append(h('h2', {}, '使用說明'), h('div', { class: 'card', html: `
-<h3>日常作業</h3>
-<ol>
-<li><b>文件產出</b>：選類別 → 填工程名稱縮寫 → 用「從常用資料帶入」選設計師、建築師、業主 → 補齊案件資料與勾選項目 → 按「產出文件」，選擇 Google 雲端硬碟上已建立好的案件資料夾。</li>
-<li>系統會在案件資料夾產出所有 Word 檔（含「圖審所需文件」）和 <span class="kbd">${CASE_FILE}</span>（案件紀錄）。資料還不齊時，可以先按「存檔」，之後到「我的案件」繼續填。</li>
-<li>列印、用印後掃描，每份文件存成一個 PDF。</li>
-<li><b>掃描檔改名</b>：選案件資料夾 → 選掃描檔資料夾 → 逐一預覽並選擇對應文件 → 「改名並存放」。</li>
-<li><b>PDF 編輯</b>：到「④ PDF 編輯」加入（或拖進）多個 PDF → 拖曳縮圖調整順序、旋轉、刪除 → 切到「編輯」加上文字框、框線、圓圈、雲朵線、箭頭、手寫；要刪掉 PDF 上本來就有的文字、線條、圖片，用「刪原有物件」點選或拖曳框選後按 Delete。畫上去的東西可拖曳框選、Ctrl+C／Ctrl+V 複製貼上，或「貼到多頁」；每頁的圖號與圖名按「頁碼」整批插入 → 「匯出」。勾選「同時存編輯紀錄」可以之後再打開繼續修改。中文字型檔放在系統資料夾的「字型」資料夾。</li>
-<li><b>臨時多一份文件</b>：在「文件產出」按「➕ 加入其他文件」，從其他文件資料庫打勾加入。要把新的 Word 變成模板，到「模板與版本」按「✨ 自訂模板」，用滑鼠選取文字、選欄位、按「換成欄位」，最後取名儲存。</li>
-<li><b>設計人、監造人、裝置人</b>：監造人、裝置人預設「同設計人」，不同人時把勾拿掉再填（模板要用 {監造人證書字號}、{裝置人姓名} 這類標記）。</li>
-<li><b>發現資料填錯</b>：到「③ 我的案件」找到案件 → 「打開修正」→ 改好資料 → 按「重新產出」。程式會列出改了什麼、影響哪幾份文件，只重新產出那幾份，舊檔備份在案件資料夾的「_舊版」。</li>
-</ol>
+<h3>產出文件</h3>
+<ol><li>選類別，填工程名稱縮寫</li><li>補齊資料與勾選項目（可「從常用資料帶入」）</li><li>按「產出文件」，選案件資料夾</li></ol>
+<h3>修正案件</h3>
+<ol><li>「我的案件」→「打開修正」</li><li>改資料 → 按「重新產出」</li><li>舊檔在「_舊版」</li></ol>
+<h3>掃描檔改名</h3>
+<ol><li>每份文件掃成一個 PDF</li><li>選案件資料夾、掃描檔資料夾</li><li>對應文件 → 「改名並存放」</li></ol>
+<h3>PDF 編輯</h3>
+<ol><li>加入或拖入 PDF</li><li>整理頁面、加標註、頁碼</li><li>按「匯出」</li></ol>
+<h3>新增模板</h3>
+<ol><li>「模板與版本」→「自訂模板」</li><li>選取文字、選欄位 → 「換成欄位」</li><li>取名儲存</li></ol>
 <h3>模板標記規則</h3>
 <ul>
 <li><span class="kbd">{欄位名稱}</span>：填入文字，例如 {工程名稱}。名稱需在「欄位與勾選框」登記。</li>
@@ -5474,12 +5525,10 @@ function viewHelp(main) {
 <li>專技人員：設計人用 <span class="kbd">{專技人員姓名}{證書字號}{受託人電話}{執業機構名稱}{執業機構統編}{執業機構地址}</span>；監造人、裝置人把前面換成「監造人」「裝置人」，例如 <span class="kbd">{監造人姓名}{監造人證書字號}{監造人電話}{監造人執業機構名稱}{監造人執業機構統編}{監造人執業機構地址}</span>。</li>
 <li><span class="kbd">{□}</span>：只用在資料檢查表，依所在列的項次自動判斷「有／無／不須」三格。</li>
 </ul>
-<h3>多人共用注意事項</h3>
+<h3>多人共用</h3>
 <ul>
-<li>所有設定存在系統資料夾的 <span class="kbd">${SETTINGS_FILE}</span>，Google 雲端硬碟同步後大家看到的都一樣。</li>
-<li>如果別人剛好也改了設定，系統會提醒你先重新載入，避免互相覆蓋。改設定前，建議先等雲端硬碟同步完成。</li>
-<li>修改 Word 模板時請直接覆蓋原檔，系統會自動記錄新版本與日期，可在「模板與版本」填寫修改說明。</li>
-<li>每次開啟軟體，瀏覽器會詢問資料夾存取權限，按「允許」即可。</li>
+<li>設定存在 <span class="kbd">${SETTINGS_FILE}</span>，改前先等雲端硬碟同步</li>
+<li>改 Word 模板請直接覆蓋原檔</li>
 </ul>` }));
 }
 
