@@ -402,6 +402,7 @@ body:has(main.pe-main){overflow:hidden}
 .pe-nleft{display:flex;flex-direction:column;min-height:0;gap:6px}
 .pe-nline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;padding:3px 0}
 .pe-nline>b{min-width:62px}
+.pe-fontsel{max-width:140px}
 .pe-nline input[type=text],.pe-nline input[type=number],.pe-nline select{width:auto;padding:4px 8px}
 .pe-nline input.pe-range{width:170px}.pe-nline input.pe-nprefix{width:90px}.pe-nline input.pe-nstart,.pe-nline input.pe-nsize{width:72px}
 .pe-nchk{display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
@@ -468,7 +469,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '2.8';
+const APP_VERSION = '2.9';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -2670,7 +2671,7 @@ const PE = {
     cloud: { color: '#d4202c', width: 1.5, dash: 'solid' }, line: { color: '#d4202c', width: 2, dash: 'solid' },
     arrow: { color: '#d4202c', width: 2, dash: 'solid' }, pen: { color: '#1a5fd0', width: 2, dash: 'solid' }, hl: { color: '#ffd400', width: 12, dash: 'solid' }
   },
-  font: undefined, fk: null, fkB: null, thumbs: new Map(), io: null, imgs: {}, placing: null, stampKeys: {},
+  font: undefined, fonts: [], fontBusy: false, fk: null, fkB: null, thumbs: new Map(), io: null, imgs: {}, placing: null, stampKeys: {},
   snap: ls.get('peSnap', true) !== false && ls.get('peSnap', true) !== 'false', guides: null,
   limitMB: +ls.get('peLimitMB', 8) || 8, overMode: ls.get('peOverMode', ls.get('peAutoSplit', true) === false ? 'none' : 'split')
 };
@@ -2717,8 +2718,52 @@ async function peLoadFont() {
     };
     PE.fk = await load(reg, '400'); PE.font = reg;
     if (bold) try { PE.fkB = await load(bold, '700'); } catch (e) { console.warn('粗體字型載入失敗', e); }
+    await peScanFonts(dir, reg).catch(e => console.warn('掃描字型清單失敗', e));
   } catch (e) { console.warn('字型載入失敗', e); PE.fk = PE.fkB = null; PE.font = null; }
   return PE.font;
+}
+
+// 字型清單：「字型\」和它底下一層子資料夾裡的字型檔。檔名去掉 Bold／粗 等字樣後相同的算同一個字型（一般＋粗體）
+const peFontLabel = k => /NotoSansCJK|NotoSansTC|NotoSansSC/i.test(k) ? '思源黑體' : /NotoSerifCJK|NotoSerifTC/i.test(k) ? '思源宋體' : /huninn/i.test(k) ? 'jf open 粉圓' : k;
+async function peScanFonts(dir, defName) {
+  const re = /\.(otf|ttf|ttc)$/i, isB = n => /bold|粗|heavy|black|semibold|W[6-9](?![0-9])/i.test(n), map = new Map();
+  const add = (d, name, top) => {
+    const key = name.replace(re, '').replace(/[-_ ]?(bold|regular|粗體|粗|heavy|black|semibold)$/i, '') || name;
+    const g = map.get(key) || { key, label: peFontLabel(key), reg: null, bold: null, fk: null, fkB: null, fam: 'PdfEd_' + (map.size + 1), top: false };
+    if (isB(name)) g.bold = g.bold || { dir: d, name }; else g.reg = g.reg || { dir: d, name };
+    if (top && name === defName) g.top = true;
+    map.set(key, g);
+  };
+  for (const n of await listFiles(dir, re)) add(dir, n, true);
+  for (const sn of await listDirs(dir)) { const sd = await getSub(dir, sn); if (sd) for (const n of await listFiles(sd, re)) add(sd, n, false); }
+  PE.fonts = [...map.values()].filter(g => g.reg || g.bold).map(g => { if (!g.reg) { g.reg = g.bold; g.bold = null; } return g; });
+  const def = PE.fonts.find(g => g.top); if (def) { def.fk = PE.fk; def.fkB = PE.fkB; def.fam = 'PdfEdTC'; def.isDef = true; }
+}
+async function peLoadFontKey(key) {
+  const g = PE.fonts.find(x => x.key === key); if (!g || g.fk || g.err) return;
+  try {
+    const load = async (loc, weight) => {
+      const buf = new Uint8Array(await (await readFile(loc.dir, loc.name)).arrayBuffer());
+      let f = fontkit.create(buf);
+      if (f.fonts) f = f.fonts.find(x => /TC|Traditional|JhengHei|繁/i.test(`${x.familyName} ${x.postscriptName}`)) || f.fonts[0];
+      if (!/\.ttc$/i.test(loc.name)) { const ff = new FontFace(g.fam, buf, { weight }); await ff.load(); document.fonts.add(ff); }
+      return f;
+    };
+    g.fk = await load(g.reg, '400');
+    if (g.bold) try { g.fkB = await load(g.bold, '700'); } catch (e) { console.warn('粗體字型載入失敗', e); }
+  } catch (e) { g.err = true; console.warn('字型載入失敗：' + key, e); }
+}
+// 標註用的字型：沒指定、找不到或載入失敗都用預設字型
+function peFnt(key) { const g = key && PE.fonts.find(x => x.key === key && x.fk && !x.isDef); return g ? { fk: g.fk, fkB: g.fkB, fam: g.fam } : { fk: PE.fk, fkB: PE.fkB, fam: 'PdfEdTC' }; }
+const peFontCss = key => `"${peFnt(key).fam}",${PE_FONT_STACK}`;
+// 頁面上用到、但還沒載入的字型：載入完重畫（開啟編輯紀錄、貼上、復原時用）
+function peKickFonts() {
+  if (PE.fontBusy || !PE.fonts.length) return;
+  const need = new Set(); PE.pages.forEach(p => { p.anns.forEach(a => a.font && need.add(a.font)); if (p.num && p.num.font) need.add(p.num.font); });
+  const miss = [...need].filter(k => PE.fonts.some(f => f.key === k && !f.fk && !f.err && !f.isDef));
+  if (!miss.length) return;
+  PE.fontBusy = true;
+  Promise.all(miss.map(peLoadFontKey)).finally(() => { PE.fontBusy = false; PE.pages.forEach(peDrawAnns); peKickFonts(); });
 }
 
 /* ---------- 來源檔與頁面 ---------- */
@@ -2872,7 +2917,7 @@ function peParts(a) {
       if (a.fill) r.push({ d: peRectPath(a.x, a.y, a.w, th), fill: true, color: a.fill });
       if (a.underline) peTextLines(a).forEach((l, i) => {
         const t = l.replace(/\s+$/, ''); if (!t) return;
-        r.push({ d: peRectPath(peLineX(a, t), peBaseY(a, i) + a.size * 0.12, peMeasure(t, a.size, a.bold), Math.max(0.5, a.size * 0.06)), fill: true, color: a.color });
+        r.push({ d: peRectPath(peLineX(a, t), peBaseY(a, i) + a.size * 0.12, peMeasure(t, a.size, a.bold, a.font), Math.max(0.5, a.size * 0.06)), fill: true, color: a.color });
       });
       if (a.border) r.push({ d: peRectPath(a.x, a.y, a.w, th), stroke: true, cap, closed: true, color: a.bcolor || a.color });
       return r;
@@ -2893,14 +2938,14 @@ function peBBox(a) {
 
 /* ---------- 文字排版（畫面與匯出用同一套斷行） ---------- */
 let peMeasureCtx = null;
-function peMeasure(str, size, bold) {
-  const f = bold && PE.fkB ? PE.fkB : PE.fk;
+function peMeasure(str, size, bold, fkey) {
+  const F = peFnt(fkey), f = bold && F.fkB ? F.fkB : F.fk;
   if (f) { try { return f.layout(str).advanceWidth * size / f.unitsPerEm; } catch {} }
   if (!peMeasureCtx) peMeasureCtx = document.createElement('canvas').getContext('2d');
-  peMeasureCtx.font = `${bold ? 'bold ' : ''}${size}px ${PE_FONT_STACK}`; return peMeasureCtx.measureText(str).width;
+  peMeasureCtx.font = `${bold ? 'bold ' : ''}${size}px ${peFontCss(fkey)}`; return peMeasureCtx.measureText(str).width;
 }
-function peWrap(text, size, maxW, bold) {
-  const out = [], M = (t, z) => peMeasure(t, z, bold);
+function peWrap(text, size, maxW, bold, fkey) {
+  const out = [], M = (t, z) => peMeasure(t, z, bold, fkey);
   for (const para of String(text || '').split('\n')) {
     const toks = para.match(/[A-Za-z0-9.,:;'"!?()\-_/@#%&+=]+|\s|[\s\S]/g) || [];
     let line = '';
@@ -2917,15 +2962,15 @@ function peWrap(text, size, maxW, bold) {
   }
   return out;
 }
-const peTextLines = a => peWrap(a.text, a.size, Math.max(4, a.w - 2 * PE_PAD), a.bold);
+const peTextLines = a => peWrap(a.text, a.size, Math.max(4, a.w - 2 * PE_PAD), a.bold, a.font);
 const peBaseY = (a, i) => { const lh = a.size * PE_LH; return a.y + PE_PAD + i * lh + (lh - a.size) / 2 + a.size * PE_BASE; };
 function peLineX(a, line) { // 依對齊方式算每行起點
   if (!a.align || a.align === 'left') return a.x + PE_PAD;
-  const lw = peMeasure(String(line).replace(/\s+$/, ''), a.size, a.bold);
+  const lw = peMeasure(String(line).replace(/\s+$/, ''), a.size, a.bold, a.font);
   return a.align === 'center' ? a.x + (a.w - lw) / 2 : a.x + a.w - PE_PAD - lw;
 }
 // 有一般字型但沒有粗體字型時，粗體用「描邊加粗」，畫面與匯出一致
-const peFakeBold = a => !!(a.bold && PE.fk && !PE.fkB);
+const peFakeBold = a => { const F = peFnt(a.font); return !!(a.bold && F.fk && !F.fkB); };
 const peTextH = a => peTextLines(a).length * a.size * PE_LH + 2 * PE_PAD;
 
 /* ---------- 標註繪製（SVG） ---------- */
@@ -2942,7 +2987,7 @@ function peAnnSvg(a, z, pick, attr) {
     const at = `font-size="${a.size}" fill="${a.color}"${a.bold && !fb ? ' font-weight="bold"' : ''}${fb ? ` stroke="${a.color}" stroke-width="${pf(a.size * 0.04)}" stroke-linejoin="round"` : ''}`;
     s += peTextLines(a).map((l, i) => {
       if (!l) return ''; const by = peBaseY(a, i);
-      return `<text class="pe-txt" ${at} x="${pf(peLineX(a, l))}" y="${pf(by)}"${k ? ` transform="matrix(1 0 ${-k} 1 ${pf(k * by)} 0)"` : ''} xml:space="preserve">${esc(l)}</text>`;
+      return `<text class="pe-txt" ${at}${a.font ? ` style="font-family:${peFontCss(a.font).replace(/"/g, "'")}"` : ''} x="${pf(peLineX(a, l))}" y="${pf(by)}"${k ? ` transform="matrix(1 0 ${-k} 1 ${pf(k * by)} 0)"` : ''} xml:space="preserve">${esc(l)}</text>`;
     }).join('');
   }
   if (a.type === 'img') {
@@ -3010,12 +3055,13 @@ function peDrawAnns(pg) {
 function viewPdf(main) {
   main.append(h('div', { class: 'pe', id: 'pe' }, h('div', { class: 'pe-top', id: 'peTop' }), h('div', { id: 'peSrcs' }), h('div', { class: 'pe-body', id: 'peBody' })));
   peRender();
-  peLibs().then(() => peLoadFont()).then(() => { if (S.tab === 'pdf') peToolbar(); }).catch(e => toast('PDF 元件載入失敗：' + e.message, 6000));
+  peLibs().then(() => peLoadFont()).then(() => { if (S.tab === 'pdf') { peToolbar(); peKickFonts(); } }).catch(e => toast('PDF 元件載入失敗：' + e.message, 6000));
 }
 // 工具列按鈕：圖示＋最少的字（label 空白＝只有圖示）
 const peAb = (icon, label, o = {}) => h('button', { class: 'pe-ab' + (o.cls ? ' ' + o.cls : '') + (label ? '' : ' ic'), id: o.id, title: o.title || label, disabled: o.disabled, onclick: o.onclick }, peIcon(icon), label ? h('span', {}, label) : null);
 function peRender() {
   if (S.tab !== 'pdf' || !$('#pe')) return;
+  peKickFonts();
   peCommitText(true);
   const top = $('#peTop'); top.innerHTML = '';
   const has = PE.pages.length > 0;
@@ -3392,6 +3438,8 @@ function peToolbar() {
   const g2 = h('div', { class: 'pe-tg' }), g3 = h('div', { class: 'pe-tg' }), g6 = h('div', { class: 'pe-tg' }), g7 = h('div', { class: 'pe-tg' });
   if (st && key !== 'img') { if (key === 'text') g2.append(ico('fcolor')); g2.append(...peSwatches('color', st.color, PE_COLORS, '顏色')); }
   if (st && key === 'text') {
+    if (PE.fonts.filter(f => !f.isDef).length) g3.append(h('select', { class: 'pe-fontsel', title: '字型', onchange: async e => { const v = e.target.value; if (v) await peLoadFontKey(v); peSetStyle('font', v || undefined); } },
+      h('option', { value: '' }, '預設字型'), ...PE.fonts.filter(f => !f.isDef).map(f => h('option', { value: f.key, selected: f.key === st.font }, f.label + (f.fk || !f.err ? '' : '（無法載入）')))));
     g3.append(ico('size'),
       h('select', { title: '字的大小', onchange: e => peSetStyle('size', +e.target.value) }, PE_SIZES.map(s => h('option', { value: s, selected: s === st.size }, s + ' pt'))),
       tog('bold', 'bold', '粗體'), tog('italic', 'italic', '斜體'), tog('underline', 'underline', '底線'),
@@ -3658,7 +3706,7 @@ function peEditText(pg, a) {
   const z = PE.zoom;
   const ta = h('textarea', { class: 'pe-ta', spellcheck: 'false', placeholder: '輸入文字…' });
   Object.assign(ta.style, { left: (a.x * z) + 'px', top: (a.y * z) + 'px', width: (a.w * z) + 'px', fontSize: (a.size * z) + 'px', lineHeight: (a.size * PE_LH * z) + 'px', padding: (PE_PAD * z - 1.5) + 'px', color: a.color,
-    fontWeight: a.bold ? 'bold' : '', fontStyle: a.italic ? 'italic' : '', textDecoration: a.underline ? 'underline' : '', textAlign: a.align || 'left' });
+    fontFamily: a.font ? peFontCss(a.font) : '', fontWeight: a.bold ? 'bold' : '', fontStyle: a.italic ? 'italic' : '', textDecoration: a.underline ? 'underline' : '', textAlign: a.align || 'left' });
   if (a.fill) ta.style.background = a.fill;
   ta.value = a.text;
   const fit = () => { ta.style.height = '0px'; ta.style.height = Math.max(ta.scrollHeight, (a.size * PE_LH + 2 * PE_PAD) * z) + 'px'; };
@@ -3812,7 +3860,7 @@ async function pePasteMany() {
 
 /* ---------- 批次頁碼及圖名 ---------- */
 // 頁面上的 pg.num = { g: 批次編號, name: 這一頁的圖名, 其餘＝整批共用的格式與位置 }。號碼不存起來，依目前頁面順序即時算出。
-const PE_NUM_DEF = { prefix: 'F-', start: 1, digits: 2, total: false, size: 14, color: '#d4202c', bold: false, border: false, bcolor: '#d4202c', bg: false, pos: { h: 'l', v: 'b', dx: 30, dy: 20 } };
+const PE_NUM_DEF = { prefix: 'F-', start: 1, digits: 2, total: false, font: '', size: 14, color: '#d4202c', bold: false, border: false, bcolor: '#d4202c', bg: false, pos: { h: 'l', v: 'b', dx: 30, dy: 20 } };
 const peNumCodeOf = (c, i, count) => { const f = v => String(v).padStart(c.digits, '0'); return c.prefix + f(c.start + i) + (c.total ? '/' + f(c.start + count - 1) : ''); };
 const peNumJoin = (code, name) => [code, String(name || '').trim()].filter(Boolean).join(' ');
 function peNumCode(pg) {
@@ -3822,8 +3870,8 @@ function peNumCode(pg) {
 const peNumText = pg => peNumJoin(peNumCode(pg), pg.num.name);
 // 依頁面大小把「靠哪個角落、距離多少」換成實際位置，做成一個文字框
 function peNumBox(c, text, W, H) {
-  const w = Math.min(W, Math.ceil(peMeasure(text, c.size, c.bold) * 1.02) + 2 * PE_PAD + 3);
-  const a = { id: 'num', type: 'text', text, w, x: 0, y: 0, size: c.size, color: c.color, bold: c.bold, italic: false, underline: false, align: { l: 'left', c: 'center', r: 'right' }[c.pos.h],
+  const w = Math.min(W, Math.ceil(peMeasure(text, c.size, c.bold, c.font) * 1.02) + 2 * PE_PAD + 3);
+  const a = { id: 'num', type: 'text', text, w, x: 0, y: 0, size: c.size, color: c.color, bold: c.bold, font: c.font || undefined, italic: false, underline: false, align: { l: 'left', c: 'center', r: 'right' }[c.pos.h],
     fill: c.bg ? '#ffffff' : null, border: c.border, bcolor: c.bcolor, width: 1, dash: 'solid' };
   const th = peTextH(a), p = c.pos;
   const x = p.h === 'l' ? p.dx : p.h === 'r' ? W - p.dx - w : W / 2 + p.dx - w / 2;
@@ -3908,7 +3956,7 @@ async function peNumDialog(focusPid) {
       const path = new Path2D(p.d);
       if (p.fill) { g.fillStyle = p.color || box.color; g.fill(path); } else { g.strokeStyle = p.color || box.color; g.lineWidth = box.width; g.stroke(path); }
     }
-    g.fillStyle = box.color; g.textBaseline = 'alphabetic'; g.font = `${box.bold ? 'bold ' : ''}${box.size}px ${PE_FONT_STACK}`;
+    g.fillStyle = box.color; g.textBaseline = 'alphabetic'; g.font = `${box.bold ? 'bold ' : ''}${box.size}px ${peFontCss(box.font)}`;
     peTextLines(box).forEach((l, i) => g.fillText(l, peLineX(box, l), peBaseY(box, i)));
     g.restore();
     const cm = v => (v / 72 * 2.54).toFixed(1), p = cfg.pos;
@@ -4012,6 +4060,8 @@ async function peNumDialog(focusPid) {
     const chk = (k, label) => { const c = h('input', { type: 'checkbox', checked: cfg[k], 'data-k': k }); c.addEventListener('change', () => { cfg[k] = c.checked; refreshCodes(); }); return h('label', { class: 'pe-nchk' }, c, label); };
     const sz = h('input', { type: 'number', class: 'pe-nsize', min: 5, max: 200, step: 1, value: cfg.size });
     sz.addEventListener('input', () => { const v = +sz.value; if (v >= 5 && v <= 200) { cfg.size = v; drawLabel(); } });
+    const fsel = h('select', { class: 'pe-nfont', title: '字型' }, [h('option', { value: '' }, '預設字型'), ...PE.fonts.filter(f => !f.isDef).map(f => h('option', { value: f.key, selected: f.key === cfg.font }, f.label))]);
+    fsel.addEventListener('change', async () => { if (fsel.value) await peLoadFontKey(fsel.value); cfg.font = fsel.value; refreshCodes(); });
     const colors = h('span', { class: 'pe-ncolors' });
     const paint = () => {
       colors.innerHTML = '';
@@ -4023,7 +4073,7 @@ async function peNumDialog(focusPid) {
     form.append(
       h('div', { class: 'pe-nline' }, h('b', {}, '套用頁面'), rg, h('button', { type: 'button', class: 'btn', onclick: () => { rg.value = peRangeStr(PE.pages.map((_, i) => i)); setRange(peParsePages(rg.value, n)); } }, '全部'), h('span', { class: 'muted' }, `共 ${n} 頁；封面不編號就從 2 開始`)),
       h('div', { class: 'pe-nline' }, h('b', {}, '號碼'), h('span', {}, '前面文字'), txt, h('span', {}, '起始'), st, h('span', {}, '位數'), dg, chk('total', '顯示總頁數')),
-      h('div', { class: 'pe-nline' }, h('b', {}, '外觀'), h('span', {}, '字大小'), sz, colors, chk('bold', '粗體'), chk('border', '外框'), chk('bg', '白色底色')));
+      h('div', { class: 'pe-nline' }, h('b', {}, '外觀'), h('span', {}, '字型'), PE.fonts.length > 1 ? fsel : h('span', { class: 'muted' }, '（預設）'), h('span', {}, '字大小'), sz, colors, chk('bold', '粗體'), chk('border', '外框'), chk('bg', '白色底色')));
   }
   function buildTabs() {
     tabs.innerHTML = '';
@@ -5159,7 +5209,7 @@ function peMatrix(t, box) {
   return [1, 0, 0, 1, x0, y0];
 }
 function peTextPath(a, line, i) {
-  const f = a.bold && PE.fkB ? PE.fkB : PE.fk, s = a.size / f.unitsPerEm, it = a.italic ? PE_ITAL : 0;
+  const F = peFnt(a.font), f = a.bold && F.fkB ? F.fkB : F.fk, s = a.size / f.unitsPerEm, it = a.italic ? PE_ITAL : 0;
   const base = peBaseY(a, i);
   let cx = peLineX(a, line), d = '';
   const run = f.layout(line);
@@ -5181,7 +5231,7 @@ function peTextPath(a, line, i) {
 async function peTextPng(out, a) {
   const k = 4, lines = peTextLines(a), th = peTextH(a), lh = a.size * PE_LH;
   const c = document.createElement('canvas'); c.width = Math.ceil(a.w * k); c.height = Math.ceil(th * k);
-  const ctx = c.getContext('2d'); ctx.fillStyle = a.color; ctx.font = `${a.bold ? 'bold ' : ''}${a.size * k}px ${PE_FONT_STACK}`; ctx.textBaseline = 'alphabetic';
+  const ctx = c.getContext('2d'); ctx.fillStyle = a.color; ctx.font = `${a.bold ? 'bold ' : ''}${a.size * k}px ${peFontCss(a.font)}`; ctx.textBaseline = 'alphabetic';
   const it = a.italic ? PE_ITAL : 0;
   lines.forEach((l, i) => { const by = (PE_PAD + i * lh + (lh - a.size) / 2 + a.size * PE_BASE) * k; ctx.setTransform(1, 0, -it, 1, it * by, 0); ctx.fillText(l, (peLineX(a, l) - a.x) * k, by); });
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
@@ -5218,6 +5268,7 @@ async function peDrawOn(out, page, pg, H) {
 }
 async function peBuildPdf(progress, opt = {}) {
   await peLibs(); await peLoadFont(); await peStdInit();
+  { const ks = new Set(); (opt.pages || PE.pages).forEach(p => { p.anns.forEach(a => a.font && ks.add(a.font)); if (p.num && p.num.font) ks.add(p.num.font); }); for (const k of ks) await peLoadFontKey(k); }
   const L = PDFLib, out = await L.PDFDocument.create(), list = opt.pages || PE.pages, rs = opt.raster || {};
   // 先依來源檔一次複製所需頁面，避免重複的字型、圖片讓檔案變大
   const need = {};

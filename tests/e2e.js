@@ -912,6 +912,43 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
   }
 
+  // 5i. v2.9：選字型（字型資料夾與子資料夾裡的字型各自成為選項）
+  {
+    const check29 = (n, ok, extra) => check('PDF 編輯 v2.9：' + n, ok, extra);
+    const fd = path.join(W, 'root', '字型'), gf = '/usr/share/fonts/truetype/google-fonts/ofl';
+    fs.mkdirSync(path.join(fd, '其他字型'), { recursive: true });
+    fs.copyFileSync(path.join(gf, 'opensans', 'OpenSans[wdth,wght].ttf'), path.join(fd, 'A_Default-Regular.ttf'));
+    fs.copyFileSync(path.join(gf, 'gelasio', 'Gelasio[wght].ttf'), path.join(fd, '其他字型', 'NotoSerifCJKtc-Regular.ttf'));
+    await page.click('nav button:has-text("PDF 編輯")'); await sleep(300);
+    if (await page.isVisible('#peReset')) { await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary'); }
+    await page.waitForSelector('.pe-empty');
+    const fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("選擇 PDF 檔")');
+    await (await fc).setFiles([path.join(W, 'pdf/A.pdf')]);
+    await page.waitForFunction(() => PE.pages.length >= 1, null, { timeout: 20000 });
+    await page.evaluate(async () => { PE.font = undefined; PE.fk = PE.fkB = null; PE.fonts = []; await peLoadFont(); peToolbar(); });
+    const fl = await page.evaluate(() => PE.fonts.map(f => `${f.label}${f.isDef ? '*' : ''}`));
+    check29('字型清單包含預設字型與子資料夾的字型', fl.length >= 2 && fl.some(x => x.endsWith('*')) && fl.includes('思源宋體'), JSON.stringify(fl));
+    await page.dblclick('.pe-card >> nth=0'); await page.waitForSelector('.pe-page'); await sleep(500);
+    await page.evaluate(() => { PE.zoom = 0.8; peRender(); }); await sleep(600);
+    await page.click('.pe-tb [data-tool="text"]');
+    check29('文字工具列有字型選單', await page.$('.pe-tb select.pe-fontsel') !== null);
+    const b = await (await page.$('.pe-page >> nth=0 >> .pe-ov')).boundingBox();
+    await page.mouse.click(b.x + 120, b.y + 120); await page.waitForSelector('.pe-ta'); await page.keyboard.type('Hello 字型'); await page.keyboard.press('Escape'); await sleep(200);
+    await page.click('.pe-tb [data-tool="select"]'); await page.mouse.click(b.x + 130, b.y + 128); await sleep(200);
+    await page.selectOption('.pe-tb select.pe-fontsel', '思源宋體'.length ? await page.evaluate(() => PE.fonts.find(f => !f.isDef).key) : ''); await sleep(600);
+    check29('選字型後標註記下字型並載入', await page.evaluate(() => { const a = PE.pages[0].anns.find(x => x.type === 'text'); const f = PE.fonts.find(x => x.key === a.font); return !!a.font && !!f && !!f.fk; }));
+    check29('畫面用該字型顯示', await page.evaluate(() => { const t = document.querySelector('.pe-page text.pe-txt'); return !!t && /PdfEd_/.test(t.getAttribute('style') || ''); }));
+    const w1 = await page.evaluate(() => { const a = PE.pages[0].anns.find(x => x.type === 'text'); return peMeasure(a.text, 14, false, a.font); });
+    const w0 = await page.evaluate(() => { const a = PE.pages[0].anns.find(x => x.type === 'text'); return peMeasure(a.text, 14, false, ''); });
+    check29('不同字型量出的字寬不同（排版跟著字型）', Math.abs(w1 - w0) > 0.5, `${w0} vs ${w1}`);
+    const ok = await page.evaluate(async () => { try { const out = await peBuildPdf(() => {}); return out && (out.length || out.byteLength || (out.bytes && out.bytes.length)) > 1000; } catch (e) { return String(e); } });
+    check29('匯出 PDF 成功（含選用的字型）', ok === true, String(ok));
+    // 重新開始後復原字型清單，避免影響其他測試
+    await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
+    fs.rmSync(path.join(fd, 'A_Default-Regular.ttf'), { force: true }); fs.rmSync(path.join(fd, '其他字型'), { recursive: true, force: true });
+    await page.evaluate(() => { PE.font = undefined; PE.fk = PE.fkB = null; PE.fonts = []; });
+  }
+
   // 6. 安全：沒有通行碼或網址不對都拒絕
   const noTok = await fetch(`${base}api/info`).then(r => r.status);
   const badHost = await new Promise(res => http.get({ host: '127.0.0.1', port: PORT, path: '/api/ping', headers: { Host: 'evil.example:' + PORT } }, r => res(r.statusCode)));
