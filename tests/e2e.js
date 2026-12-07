@@ -678,7 +678,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("選擇 PDF 檔")');
     await (await fc).setFiles(path.join(W, 'pdf/A.pdf'));
     await page.waitForFunction(() => PE.pages.length === 2);
-    check('PDF 編輯：來源檔沒有整份移除的 ×', (await page.$$('.pe-src button')).length === 0);
+    check('PDF 編輯：不再顯示來源檔標籤列', (await page.$$('#peSrcs, .pe-src')).length === 0);
     check('PDF 編輯：縮圖上沒有單頁刪除鈕', (await page.$$('.pe-card .pe-tools .del')).length === 0);
     await page.click('.pe-card >> nth=1 >> .pe-chk');
     await page.click('.pe-gbar button:has-text("刪除選取的 1 頁")'); await sleep(300);

@@ -239,12 +239,6 @@ main.pe-main{padding:0;overflow:hidden;display:flex;flex-direction:column}
 .pe-seg button{border:0;background:none;padding:5px 14px;border-radius:7px;cursor:pointer;font-size:14px;color:var(--sub)}
 .pe-seg button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .pe-sp{flex:1}
-.pe-srcs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px 0;align-items:center}
-.pe-src{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;font-size:13px;max-width:280px}
-.pe-src i{width:10px;height:10px;border-radius:50%;flex:none}
-.pe-src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pe-src button{border:0;background:none;cursor:pointer;color:var(--sub);border-radius:50%;width:20px;height:20px;line-height:18px;padding:0}
-.pe-src button:hover{background:var(--err-soft);color:var(--err)}
 .pe-body{flex:1;min-height:0;position:relative}
 .pe-scroll{position:absolute;inset:0;overflow:auto}
 /* 空白狀態 */
@@ -470,7 +464,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.1';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -3050,7 +3044,7 @@ function peDrawAnns(pg) {
 
 /* ---------- 畫面 ---------- */
 function viewPdf(main) {
-  main.append(h('div', { class: 'pe', id: 'pe' }, h('div', { class: 'pe-top', id: 'peTop' }), h('div', { id: 'peSrcs' }), h('div', { class: 'pe-body', id: 'peBody' })));
+  main.append(h('div', { class: 'pe', id: 'pe' }, h('div', { class: 'pe-top', id: 'peTop' }), h('div', { class: 'pe-body', id: 'peBody' })));
   peRender();
   peLibs().then(() => peLoadFont()).then(() => { if (S.tab === 'pdf') { peToolbar(); peKickFonts(); } }).catch(e => toast('PDF 元件載入失敗：' + e.message, 6000));
 }
@@ -3075,12 +3069,6 @@ function peRender() {
     has ? peAb('save', '存紀錄', { title: '存編輯紀錄：把目前的合併與標註存起來，之後可以再打開繼續修改', onclick: () => peSaveRecordOnly() }) : null,
     has ? peAb('download', '匯出', { cls: 'primary', id: 'peExport', title: '匯出 PDF', onclick: () => peExport() }) : null,
     has ? peAb('undo', '重新開始', { id: 'peReset', title: '關閉目前的全部內容，回到空白畫面（會先詢問）', onclick: async () => { if (await confirmBox('全部清除', '清除目前所有內容？', '清除')) { peClearAll(); peRender(); } } }) : null].filter(Boolean));
-  const srcs = $('#peSrcs'); srcs.innerHTML = ''; srcs.className = 'pe-srcs';
-  for (const s of Object.values(PE.srcs)) {
-    const n = PE.pages.filter(p => p.src === s.id).length;
-    srcs.append(h('span', { class: 'pe-src', title: s.name }, h('i', { style: `background:${s.color}` }), h('span', {}, `${s.name}（${n} 頁）`)));
-  }
-  if (!Object.keys(PE.srcs).length) srcs.style.display = 'none'; else srcs.style.display = '';
   const body = $('#peBody'); body.innerHTML = '';
   if (PE.io) { PE.io.disconnect(); PE.io = null; }
   if (!has) { body.append(peEmpty()); return; }
