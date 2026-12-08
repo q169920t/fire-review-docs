@@ -23,7 +23,7 @@
   - `ui_windows.go`：視窗、選資料夾對話框；`ui_other.go`：Linux 開發測試用（不開視窗）
   - 程式圖示：`app.ico`（原稿 `app-icon.svg`）→ `app.rc` → `rsrc_windows_amd64.syso`（資源編號 1，`ui_windows.go` 的 `IconId: 1` 要一致；go build 自動帶入）。換圖示＝換 app.ico 後重跑 `llvm-windres-18 --target=pe-x86-64 -i app.rc -o rsrc_windows_amd64.syso`，並調升 ShellVersion。HTML 的 `<link rel="icon">` 是瀏覽器分頁用的同一張圖。
   - `build.sh`：編譯 `dist/FireReviewDocs.exe`（會把 HTML 複製成 `shell/app.html` 內嵌）
-- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，258 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
+- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，275 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
 - `.github/workflows/release.yml`：main 上 CHANGELOG 出現有日期的新版本時，自動編譯並建立 Release
 - `docs/`：給人看的說明；`CHANGELOG.md`：每次發布的更新說明（白話）
 
@@ -72,6 +72,10 @@
 - 參考線吸附（v2.8）：`PE.snap`（localStorage `peSnap`）、`peSnapMove()` 只用在「移動」（不含拉大小），目標＝頁面正中線＋同頁未被選取標註的左／中／右、上／中／下，門檻 6 螢幕像素；`PE.guides` 由 `peSvgInner` 畫洋紅虛線。按住 Alt 暫時關閉。
 - 打字中點上方工具列：`peEditText` 的 blur 若焦點到 `#peTb, #peTop` 內，只靜默結束輸入並重畫標註，不重畫工具列（重畫會讓那一下點擊落空，造成要點兩次）。
 - 選字型（v2.9）：`peScanFonts()` 掃 `字型\` 與底下一層子資料夾，同名（去掉 Bold／粗）的一般＋粗體成一組存在 `PE.fonts`（`key/label/reg/bold/fk/fkB/fam`）；預設字型仍是 `字型\` 第一個一般字型（`PE.fk/fkB`，family `PdfEdTC`），其他字型用 `peLoadFontKey()` 選到才載入（family `PdfEd_n`）。標註 `a.font`、頁碼 `pg.num.font` 存字型 key，沒指定或找不到＝預設；`peFnt(key)` 取字型，`peMeasure/peWrap/peLineX/peTextPath/peFakeBold` 都帶 key，畫面與匯出一致。`peKickFonts()` 在 `peRender` 載入頁面用到但未載入的字型後重畫；`peBuildPdf` 開頭會先載入用到的字型。
+
+- 編輯畫面繪製（v3.2）：`peViewPump()` 取代舊的 IntersectionObserver／`peLazy`。`PE.pv` 存各頁低解析度預覽（鍵 `peViewKey`，含 `PE.gen`、旋轉、`peSig`），頁面 canvas 先放預覽再畫清晰版；工作在有空位時才挑（看得到的優先、可取消），清晰頁超過 `PE_SHARP_PIXELS` 由遠的開始退回預覽；`peRender` 用 `PE.keepCv` 沿用 canvas。
+- 紀錄檔直接覆蓋（v3.2）：`PE.rec = { name, fh|dir }`。開啟用 `showOpenFilePicker`／拖放的 `getAsFileSystemHandle` 取得原檔，不支援時退回一般選檔（第一次存檔要選資料夾）。Ctrl+S／Ctrl+Shift+S 在 capture 階段攔截。
+- 空白鍵拖曳（v3.2）：`PE.space`、`pePanStart()`（`#peScroll` capture pointerdown）。
 
 ## v2.6：竣工查驗
 - 模板子資料夾：`scanTemplates` 會讀 `templates\<子資料夾>\`（`listDirs` 略過 `_ ~ .` 開頭），檔名記成 `子資料夾/檔名`；讀寫一律用 `readTpl(file)`／`writeTpl(file, blob)`（`tplLoc` 逐層找資料夾）。

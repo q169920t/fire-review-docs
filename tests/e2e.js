@@ -371,6 +371,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.click('#peReset'); await sleep(200);
     if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
     await page.waitForSelector('.pe-empty');
+    await page.evaluate(() => { window.showOpenFilePicker = undefined; }); // 走一般選檔
     fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("開啟編輯紀錄")');
     fs.copyFileSync(path.join(W, 'pdfout', '測試合併.pdfedit'), path.join(W, 'pdf', 'reopen.pdfedit')); // 測試工具無法上傳中文檔名
     await (await fc).setFiles(path.join(W, 'pdf', 'reopen.pdfedit'));
@@ -834,6 +835,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.waitForSelector('.pe-empty');
     check27('重新開始會清掉剪貼簿', await page.evaluate(() => PE.clip === null));
     fs.copyFileSync(path.join(W, 'pdfout', '單頁.pdfedit'), path.join(W, 'pdf', 'num.pdfedit'));
+    await page.evaluate(() => { window.showOpenFilePicker = undefined; }); // 走一般選檔
     fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("開啟編輯紀錄")'); await (await fc).setFiles(path.join(W, 'pdf', 'num.pdfedit'));
     await page.waitForFunction(() => PE.pages.length === 3, null, { timeout: 20000 }); await sleep(500);
     check27('開啟編輯紀錄保留頁碼', (await texts()).join('|') === before, (await texts()).join('|'));
@@ -955,6 +957,96 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
     fs.rmSync(path.join(fd, 'A_Default-Regular.ttf'), { force: true }); fs.rmSync(path.join(fd, '其他字型'), { recursive: true, force: true });
     await page.evaluate(() => { PE.font = undefined; PE.fk = PE.fkB = null; PE.fonts = []; });
+  }
+
+  // 5j. v3.2：空白鍵拖曳、直接覆蓋紀錄檔、滑動不空白
+  {
+    const check32 = (n, ok, extra) => check('PDF 編輯 v3.2：' + n, ok, extra);
+    const { execFileSync } = require('child_process');
+    const big = path.join(W, 'pdf', 'big.pdf');
+    execFileSync('python3', ['-c', `
+import sys, random
+from reportlab.pdfgen import canvas
+c = canvas.Canvas(sys.argv[1], pagesize=(2384, 1684))
+random.seed(1)
+for p in range(30):
+    for i in range(1500):
+        x, y = random.random()*2300, random.random()*1600
+        c.line(x, y, x+80, y+random.random()*40)
+    c.setFont('Helvetica', 90); c.drawString(200, 800, 'SHEET %d' % (p+1)); c.rect(40, 40, 2304, 1604); c.showPage()
+c.save()`, big]);
+    const reset = async () => { if (await page.isVisible('#peReset')) { await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary'); } await page.waitForSelector('.pe-empty'); };
+    await page.click('nav button:has-text("PDF 編輯")'); await sleep(300); await reset();
+    let fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("選擇 PDF 檔")'); await (await fc).setFiles([big]);
+    await page.waitForFunction(() => PE.pages.length === 30, null, { timeout: 30000 });
+    await page.click('.pe-seg button:has-text("編輯")');
+    const t0 = Date.now();
+    await page.waitForFunction(() => PE.pages.every(p => PE.pv.get(peViewKey(p))), null, { timeout: 120000 });
+    console.log('INFO 30 頁 A1 預覽完成秒數', ((Date.now() - t0) / 1000).toFixed(1));
+    // 跳到沒看過的地方，下一個畫面更新時就要有內容
+    const inked = `(() => { const sc = $('#peScroll'), r = sc.getBoundingClientRect(); return [...sc.querySelectorAll('.pe-page')].filter(el => { const b = el.getBoundingClientRect(); return b.bottom > r.top && b.top < r.bottom; })
+      .map(el => { const c = el.querySelector('canvas'); const t = document.createElement('canvas'); t.width = 100; t.height = 70; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 100, 70); return x.getImageData(0, 0, 100, 70).data.some((v, i) => i % 4 === 3 && v > 0); }); })()`;
+    const jumps = [];
+    for (const f of [0.5, 0.95, 0.2, 0.7, 0]) jumps.push(...await page.evaluate(([f, code]) => new Promise(res => { const sc = $('#peScroll'); sc.scrollTop = f * (sc.scrollHeight - sc.clientHeight); requestAnimationFrame(() => res(eval(code))); }), [f, inked]));
+    check32('快速跳頁時看得到的頁面都不是空白', jumps.length >= 5 && jumps.every(Boolean), JSON.stringify(jumps));
+    const sharp = `(() => { const sc = $('#peScroll'), r = sc.getBoundingClientRect(); return [...sc.querySelectorAll('.pe-page')].filter(el => { const b = el.getBoundingClientRect(); return b.bottom > r.top && b.top < r.bottom; }).every(el => { const c = el.querySelector('canvas'); return c.dataset.sharp && c.dataset.z === String(PE.zoom); }); })()`;
+    await page.evaluate(() => { const sc = $('#peScroll'); sc.scrollTop = sc.scrollHeight / 2; });
+    await page.waitForFunction(sharp, null, { timeout: 30000 });
+    check32('停下來後看得到的頁面變清晰', true);
+    const mem = await page.evaluate(() => [...document.querySelectorAll('.pe-page canvas')].filter(c => c.dataset.sharp).reduce((a, c) => a + c.width * c.height, 0));
+    check32('清晰頁面的記憶體在額度內', mem < 75e6, String(mem));
+    await page.evaluate(() => peZoom(1.5)); await page.waitForFunction(sharp, null, { timeout: 30000 });
+    check32('放大後重新變清晰', true);
+    const kept = await page.evaluate(() => { const c = [...document.querySelectorAll('.pe-page canvas')].find(c => c.dataset.sharp); peRender(); return c.isConnected; });
+    check32('畫面重畫時沿用已畫好的頁面', kept);
+    // 空白鍵拖曳
+    await page.click('.pe-tb [data-tool="rect"]'); // 焦點留在按鈕上、畫框工具
+    const sb = await (await page.$('#peScroll')).boundingBox(), cx = sb.x + sb.width / 2, cy = sb.y + sb.height / 2;
+    const pos = () => page.evaluate(() => ({ l: $('#peScroll').scrollLeft, t: $('#peScroll').scrollTop, n: PE.pages.reduce((a, p) => a + p.anns.length, 0), tool: PE.tool }));
+    const p0 = await pos();
+    await page.keyboard.down(' ');
+    check32('按住空白鍵游標變手掌', await page.evaluate(() => getComputedStyle(document.querySelector('.pe-ov')).cursor === 'grab'));
+    await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 150, cy - 200, { steps: 5 }); await page.mouse.up();
+    await page.keyboard.up(' ');
+    const p1 = await pos();
+    check32('空白鍵＋拖曳可移動頁面且不會畫出東西', Math.abs(p1.t - p0.t - 200) < 3 && p1.l > p0.l && p1.n === 0 && p1.tool === 'rect', JSON.stringify([p0, p1]));
+    await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 100, cy + 80, { steps: 4 }); await page.mouse.up();
+    check32('放開空白鍵後回到原本工具', (await pos()).n === 1);
+    await page.click('.pe-tb [data-tool="text"]'); await page.mouse.click(cx - 200, cy - 100); await page.waitForSelector('.pe-ta'); await page.keyboard.type('a b');
+    check32('打字時空白鍵照常打空格', await page.inputValue('.pe-ta') === 'a b');
+    // 存紀錄：第一次選位置，之後直接覆蓋（打字中按 Ctrl+S 也可以）
+    const out = path.join(W, 'rec32'); fs.mkdirSync(out, { recursive: true }); pick = out;
+    await page.keyboard.press('Control+s'); await page.waitForSelector('.modal .pe-name');
+    await page.fill('.modal .pe-name', 'r32'); await page.click('.modal button:has-text("選擇資料夾並存檔")');
+    const rf = path.join(out, 'r32.pdfedit');
+    for (let i = 0; i < 100 && !fs.existsSync(rf); i++) await sleep(200);
+    await page.waitForFunction(() => !PE.saving);
+    const size0 = fs.readFileSync(rf);
+    check32('第一次存紀錄', size0.length > 1000 && await page.isVisible('#peSaveAs'));
+    await page.evaluate(() => { pePush(); PE.pages[1].rot = 90; peRender(); });
+    await page.click('#peSaveRec'); await page.waitForFunction(() => !PE.saving && !PE.dirty);
+    check32('再按存紀錄直接覆蓋、不再詢問', !(await page.isVisible('.modal')) && !fs.readFileSync(rf).equals(size0) && fs.readdirSync(out).length === 1);
+    pick = path.join(W, 'rec32b'); fs.mkdirSync(pick, { recursive: true });
+    await page.keyboard.press('Control+Shift+S'); await page.waitForSelector('.modal .pe-name');
+    await page.fill('.modal .pe-name', 'r32b'); await page.click('.modal button:has-text("選擇資料夾並存檔")');
+    await page.waitForFunction(() => !PE.saving && PE.rec.name === 'r32b.pdfedit');
+    check32('另存會存成新檔並改用新檔', fs.existsSync(path.join(pick, 'r32b.pdfedit')));
+    // 開啟既有紀錄後按 Ctrl+S，直接寫回同一個檔（用瀏覽器的私有儲存區模擬選到的檔案）
+    await reset();
+    await page.evaluate(async b64 => {
+      const root = await navigator.storage.getDirectory(), fh = await root.getFileHandle('open32.pdfedit', { create: true });
+      const w = await fh.createWritable(); await w.write(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); await w.close();
+      window.showOpenFilePicker = async () => [fh]; window.__fh = fh;
+    }, size0.toString('base64'));
+    await page.click('.pe-empty button:has-text("開啟編輯紀錄")');
+    await page.waitForFunction(() => PE.pages.length === 30 && PE.rec, null, { timeout: 30000 });
+    await page.evaluate(() => { pePush(); PE.pages.pop(); peRender(); });
+    await page.keyboard.press('Control+s'); await page.waitForFunction(() => !PE.saving && !PE.dirty, null, { timeout: 30000 });
+    const n = await page.evaluate(async () => { const z = await JSZip.loadAsync(await (await __fh.getFile()).arrayBuffer()); return JSON.parse(await z.file('edit.json').async('string')).pages.length; });
+    check32('開啟的紀錄檔直接覆蓋回原檔', n === 29 && !(await page.isVisible('.modal')), String(n));
+    await reset();
+    check32('重新開始後不再指向舊紀錄檔', await page.evaluate(() => PE.rec === null && PE.pv.size === 0));
+    await page.evaluate(() => { window.showOpenFilePicker = undefined; PE.tool = 'select'; });
   }
 
   // 6. 安全：沒有通行碼或網址不對都拒絕
