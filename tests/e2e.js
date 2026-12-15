@@ -947,12 +947,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check29('匯出 PDF 成功（含選用的字型）', ok === true, String(ok));
     // v3.0：每頁一個檔
     const dn = await page.evaluate(() => { const g = { g: 'x', prefix: 'F-', start: 1, digits: 2, total: true, name: '系統圖/A' }; const old = PE.pages[0].num; PE.pages[0].num = g; const r = [pePageName(PE.pages[0]), peUniqueNames(['a', 'a', 'A']).join()]; PE.pages[0].num = old; return r; });
-    check29('每頁檔名：頁碼＋圖名、去總頁數與斜線', dn[0] === 'F-01 系統圖_A', dn[0]);
+    check29('每頁檔名：頁碼＋圖名、去總頁數與斜線', dn[0] === 'F-01系統圖_A', dn[0]);
     check29('每頁檔名：重複自動加編號', dn[1] === 'a,a(2),A(3)', dn[1]);
     const ex = await page.evaluate(async () => { const w = [], o = [pePickOut, writeFile, fileExists]; pePickOut = async () => ({ name: 't' }); writeFile = async (d, n, b) => { w.push([n, b.size]); }; fileExists = async () => false;
       PE.keepRec = false; const p = peExportEach(PE.pages, 'x'); const wait = () => new Promise(r => setTimeout(r, 300)); await wait(); document.querySelector('.modal .btn.primary').click();
       for (let i = 0; i < 60 && !document.querySelector('.modal .pe-files'); i++) await wait(); document.querySelector('.modal .btn').click(); await p; [pePickOut, writeFile, fileExists] = o; return { n: w.length, pages: PE.pages.length, ok: w.every(x => x[0].endsWith('.pdf') && x[1] > 500) }; });
     check29('每頁各匯出一個 PDF', ex.n === ex.pages && ex.ok, JSON.stringify(ex));
+    // v3.3：檔名前面加字
+    const px = await page.evaluate(async () => { const w = [], o = [pePickOut, writeFile, fileExists]; pePickOut = async () => ({ name: 't' }); writeFile = async (d, n) => { w.push(n); }; fileExists = async () => false;
+      PE.keepRec = false; const wait = () => new Promise(r => setTimeout(r, 300));
+      const p = peExportEach([PE.pages[0]], 'x'); await wait();
+      const base = document.querySelector('.modal .pe-each').value, i = document.querySelector('.modal .pe-prefix'); i.value = '15○○醫院-'; i.dispatchEvent(new Event('input'));
+      const shown = document.querySelector('.modal .pe-pre').textContent; document.querySelector('.modal .btn.primary').click();
+      for (let k = 0; k < 60 && !document.querySelector('.modal .pe-files'); k++) await wait(); document.querySelector('.modal .btn').click(); await p;
+      const p2 = peExportEach([PE.pages[0]], 'x'); await wait(); const kept = document.querySelector('.modal .pe-prefix').value; document.querySelector('.modal .btn').click(); await p2;
+      [pePickOut, writeFile, fileExists] = o; ls.set('peEachPrefix', ''); return { base, shown, kept, w }; });
+    check('PDF 編輯 v3.3：檔名前面加字', px.shown === '15○○醫院-' && px.w[0] === `15○○醫院-${px.base}.pdf`, JSON.stringify(px));
+    check('PDF 編輯 v3.3：下次帶出上次的字', px.kept === '15○○醫院-', px.kept);
     // 重新開始後復原字型清單，避免影響其他測試
     await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
     fs.rmSync(path.join(fd, 'A_Default-Regular.ttf'), { force: true }); fs.rmSync(path.join(fd, '其他字型'), { recursive: true, force: true });

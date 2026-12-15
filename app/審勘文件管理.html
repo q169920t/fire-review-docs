@@ -344,7 +344,7 @@ body:has(main.pe-main){overflow:hidden}
 @keyframes pePulse{50%{box-shadow:0 0 0 5px rgba(212,32,44,.25)}}
 .pe-csz{font-size:11px;color:var(--muted);margin-left:4px;white-space:nowrap}
 .pe-csz.over{color:#fff;background:#d4202c;border-radius:6px;padding:0 5px;font-weight:700}
-.pe-eachlist{max-height:55vh;overflow:auto;min-width:min(460px,80vw)}.pe-eachlist label{display:flex;align-items:center;gap:8px;margin:0 0 6px}.pe-eachlist b{width:64px;flex:none}.pe-eachlist input{flex:1;min-width:0;width:auto}
+.pe-eachlist{max-height:55vh;overflow:auto;min-width:min(460px,80vw)}.pe-eachlist label{display:flex;align-items:center;gap:8px;margin:0 0 6px}.pe-eachlist b{width:64px;flex:none}.pe-eachlist input{flex:1;min-width:0;width:auto}.pe-pre{flex:none;max-width:40%;overflow:hidden;white-space:pre;text-overflow:ellipsis}.pe-pre:empty{display:none}
 .pe-scope{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
 .pe-scope label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .pe-lim{width:76px}
@@ -466,7 +466,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '3.2';
+const APP_VERSION = '3.3';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -5436,17 +5436,19 @@ async function pePickOut() {
   if (!NATIVE && !await ensurePerm(d)) return null;
   PE.outDir = d; return d;
 }
-// 每頁一個檔的預設檔名：有批次頁碼用「頁碼 圖名」（不含總頁數，檔名不能有斜線），沒有就用「原檔名_第N頁」
+// 每頁一個檔的預設檔名：有批次頁碼用「頁碼圖名」（中間不空格；不含總頁數，檔名不能有斜線），沒有就用「原檔名_第N頁」
 const peSafeName = v => String(v || '').trim().replace(/[\\/:*?"<>|\t\r\n]/g, '_').replace(/\.pdf$/i, '').replace(/[. ]+$/, '');
 function pePageName(pg) {
   if (pg.num) {
     const list = PE.pages.filter(p => p.num && p.num.g === pg.num.g);
-    const n = peSafeName(peNumJoin(peNumCodeOf({ ...pg.num, total: false }, list.indexOf(pg), list.length), pg.num.name));
+    const n = peSafeName(peNumCodeOf({ ...pg.num, total: false }, list.indexOf(pg), list.length) + String(pg.num.name || '').trim());
     if (n) return n;
   }
   const s = pg.src && PE.srcs[pg.src];
   return s ? `${peSafeName(s.name)}_第${pg.idx + 1}頁` : `空白_第${PE.pages.indexOf(pg) + 1}頁`;
 }
+// 每個檔名前面加的字（例：15○○醫院-）；前面的空白與不能用的符號處理掉，結尾保留原樣
+const peSafePrefix = v => String(v || '').replace(/[\\/:*?"<>|\t\r\n]/g, '_').replace(/^\s+/, '');
 // 重複的檔名加 (2)、(3)…
 function peUniqueNames(names) {
   const used = new Set();
@@ -5454,9 +5456,16 @@ function peUniqueNames(names) {
 }
 async function peExportEach(pages, base) {
   const inputs = pages.map(pg => h('input', { type: 'text', class: 'pe-each', value: pePageName(pg), spellcheck: 'false' }));
-  const body = h('div', { class: 'pe-eachlist' }, ...pages.map((pg, i) => h('label', {}, h('b', {}, `第 ${PE.pages.indexOf(pg) + 1} 頁`), inputs[i], h('span', { class: 'muted' }, '.pdf'))));
+  const preIn = h('input', { type: 'text', class: 'pe-prefix', value: ls.get('peEachPrefix') || '', placeholder: '例：15○○醫院-', spellcheck: 'false' });
+  const tags = pages.map(() => h('span', { class: 'pe-pre' }));
+  const showPre = () => tags.forEach(t => { t.textContent = peSafePrefix(preIn.value); });
+  preIn.addEventListener('input', showPre); showPre();
+  const body = h('div', {},
+    h('label', { class: 'pe-fn' }, h('b', {}, '檔名前面加'), preIn),
+    h('div', { class: 'pe-eachlist' }, ...pages.map((pg, i) => h('label', {}, h('b', {}, `第 ${PE.pages.indexOf(pg) + 1} 頁`), tags[i], inputs[i], h('span', { class: 'muted' }, '.pdf')))));
   if (!await modal(`檔名（${pages.length} 個）`, body, [{ label: '取消', value: false }, { label: '選擇資料夾', value: true, primary: true }])) return;
-  const names = peUniqueNames(inputs.map((el, i) => peSafeName(el.value) || pePageName(pages[i])));
+  const prefix = peSafePrefix(preIn.value); ls.set('peEachPrefix', prefix);
+  const names = peUniqueNames(inputs.map((el, i) => peSafeName(prefix + (peSafeName(el.value) || pePageName(pages[i])))));
   const dir = await pePickOut(); if (!dir) return;
   const lim = peLimit(), files = [];
   try {
