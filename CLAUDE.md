@@ -23,7 +23,7 @@
   - `ui_windows.go`：視窗、選資料夾對話框；`ui_other.go`：Linux 開發測試用（不開視窗）
   - 程式圖示：`app.ico`（原稿 `app-icon.svg`）→ `app.rc` → `rsrc_windows_amd64.syso`（資源編號 1，`ui_windows.go` 的 `IconId: 1` 要一致；go build 自動帶入）。換圖示＝換 app.ico 後重跑 `llvm-windres-18 --target=pe-x86-64 -i app.rc -o rsrc_windows_amd64.syso`，並調升 ShellVersion。HTML 的 `<link rel="icon">` 是瀏覽器分頁用的同一張圖。
   - `build.sh`：編譯 `dist/FireReviewDocs.exe`（會把 HTML 複製成 `shell/app.html` 內嵌）
-- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，275 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
+- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，290 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
 - `.github/workflows/release.yml`：main 上 CHANGELOG 出現有日期的新版本時，自動編譯並建立 Release
 - `docs/`：給人看的說明；`CHANGELOG.md`：每次發布的更新說明（白話）
 
@@ -76,6 +76,7 @@
 - 編輯畫面繪製（v3.2）：`peViewPump()` 取代舊的 IntersectionObserver／`peLazy`。`PE.pv` 存各頁低解析度預覽（鍵 `peViewKey`，含 `PE.gen`、旋轉、`peSig`），頁面 canvas 先放預覽再畫清晰版；工作在有空位時才挑（看得到的優先、可取消），清晰頁超過 `PE_SHARP_PIXELS` 由遠的開始退回預覽；`peRender` 用 `PE.keepCv` 沿用 canvas。
 - 紀錄檔直接覆蓋（v3.2）：`PE.rec = { name, fh|dir }`。開啟用 `showOpenFilePicker`／拖放的 `getAsFileSystemHandle` 取得原檔，不支援時退回一般選檔（第一次存檔要選資料夾）。Ctrl+S／Ctrl+Shift+S 在 capture 階段攔截。
 - 空白鍵拖曳（v3.2）：`PE.space`、`pePanStart()`（`#peScroll` capture pointerdown）。
+- v3.4：整理畫面點卡片＝勾選切換（`peCardDown`，拖沒勾的頁只移那一頁）；`peSetMode('edit')` 跳到第一個打勾頁。`peAddFiles(files, at)`：拖到縮圖間用 `peDropSpot()` 算位置，否則插在最後一個打勾頁後。印章＝`peIsStamp(a)`（`a.stamp`；舊紀錄沒記號的用 `peFindLibStamps()` 比對印章庫檔案內容）。匯出「沒蓋章版」靠 `PE.noStamp`（只在 `peDrawOn` 略過，用完要設回 false）；兩版時第二版沿用第一版的分頁與解析度，檔名加 `(未蓋章)`。
 
 ## v2.6：竣工查驗
 - 模板子資料夾：`scanTemplates` 會讀 `templates\<子資料夾>\`（`listDirs` 略過 `_ ~ .` 開頭），檔名記成 `子資料夾/檔名`；讀寫一律用 `readTpl(file)`／`writeTpl(file, blob)`（`tplLoc` 逐層找資料夾）。

@@ -229,6 +229,7 @@ input.flash{animation:flash .6s}
 @keyframes popin{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
 .btn.big{font-size:17px;padding:9px 20px}
 /* PE-CSS-START */
+.pe-isstamp { display:inline-flex; align-items:center; gap:4px; padding:0 8px; cursor:pointer; white-space:nowrap; }
 /* ===== ④ PDF 編輯 ===== */
 main.pe-main{padding:0;overflow:hidden;display:flex;flex-direction:column}
 .pe{display:flex;flex-direction:column;height:100%;min-height:0;background:#eceef2}
@@ -466,7 +467,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '3.3';
+const APP_VERSION = '3.4';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -2665,7 +2666,7 @@ const PE = {
     cloud: { color: '#d4202c', width: 1.5, dash: 'solid' }, line: { color: '#d4202c', width: 2, dash: 'solid' },
     arrow: { color: '#d4202c', width: 2, dash: 'solid' }, pen: { color: '#1a5fd0', width: 2, dash: 'solid' }, hl: { color: '#ffd400', width: 12, dash: 'solid' }
   },
-  font: undefined, fonts: [], fontBusy: false, fk: null, fkB: null, thumbs: new Map(), io: null, imgs: {}, placing: null, stampKeys: {},
+  font: undefined, fonts: [], fontBusy: false, fk: null, fkB: null, thumbs: new Map(), io: null, imgs: {}, placing: null, stampKeys: {}, libStamp: new Set(), noStamp: false,
   snap: ls.get('peSnap', true) !== false && ls.get('peSnap', true) !== 'false', guides: null,
   limitMB: +ls.get('peLimitMB', 8) || 8, overMode: ls.get('peOverMode', ls.get('peAutoSplit', true) === false ? 'none' : 'split')
 };
@@ -2788,28 +2789,36 @@ function peDims(pg) {
 }
 const pePage = id => PE.pages.find(p => p.id === id);
 const peSrcName = n => n.replace(/\.pdf$/i, '');
-async function peAddFiles(files) {
+async function peAddFiles(files, at) {
   const list = Array.from(files || []);
   const rec = list.find(f => /\.pdfedit$/i.test(f.name));
   if (rec) return peOpenRecord(rec);
   const pdfs = list.filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
   if (!pdfs.length) { if (list.length) toast('只能加入 PDF 檔'); return; }
   peBusy('讀取 PDF…');
-  const errs = []; let added = 0;
+  const errs = []; let added = 0, where = '';
   try {
-    const before = JSON.stringify(PE.pages);
+    const before = JSON.stringify(PE.pages), fresh = [];
     for (const f of pdfs) {
       try {
         const s = await peAddSource(new Uint8Array(await f.arrayBuffer()), f.name);
-        s.info.forEach((_, i) => PE.pages.push({ id: peId(), src: s.id, idx: i, rot: 0, anns: [] }));
+        s.info.forEach((_, i) => fresh.push({ id: peId(), src: s.id, idx: i, rot: 0, anns: [] }));
         added += s.info.length;
       } catch (e) { errs.push(e.message); }
+    }
+    if (added) {
+      // 有打勾的頁就插在最後一個打勾頁後面；拖進來的放在放開的位置；都沒有就接在最後
+      const last = PE.pages.reduce((m, p, i) => PE.sel.has(p.id) ? i : m, -1), bySel = at == null && last >= 0;
+      const pos = at != null ? at : bySel ? last + 1 : PE.pages.length;
+      where = pos >= PE.pages.length ? '' : pos ? `（插在第 ${pos} 頁後面）` : '（插在最前面）';
+      PE.pages.splice(pos, 0, ...fresh);
+      if (bySel) { PE.sel = new Set(fresh.map(p => p.id)); PE.anchor = fresh[fresh.length - 1].id; } // 接著再加時排在這批後面
     }
     if (added) { PE.undo.push(before); PE.redo = []; PE.dirty = true; if (!PE.name) PE.name = peSrcName(pdfs[0].name) + (pdfs.length > 1 ? '_合併' : '_編輯'); }
   } finally { peBusy(); }
   peRender();
   if (errs.length) modal('有檔案無法加入', msgList(errs.map(t => ({ type: 'err', text: t }))));
-  else if (added) toast(`已加入 ${added} 頁`);
+  else if (added) toast(`已加入 ${added} 頁${where}`);
 }
 function pePickFiles(accept = '.pdf,application/pdf', multiple = true) {
   const inp = h('input', { type: 'file', accept, multiple, style: 'display:none', id: 'peFileInput',
@@ -2827,7 +2836,7 @@ function peClearAll() {
   for (const s of Object.values(PE.srcs)) { try { s.doc.destroy(); } catch {} if (s.der) for (const d of s.der.values()) d.then(x => x.pj && x.pj.then(y => y.destroy())).catch(() => {}); }
   for (const im of Object.values(PE.imgs)) try { URL.revokeObjectURL(im.url); } catch {}
   if (PE.tool === 'place' || PE.tool === 'objdel') PE.tool = 'select';
-  Object.assign(PE, { srcs: {}, pages: [], sel: new Set(), anchor: null, annSel: null, clip: null, editing: null, undo: [], redo: [], dirty: false, name: '', mode: 'grid', imgs: {}, placing: null, stampKeys: {}, editY: null, zoom: 0, rec: null });
+  Object.assign(PE, { srcs: {}, pages: [], sel: new Set(), anchor: null, annSel: null, clip: null, editing: null, undo: [], redo: [], dirty: false, name: '', mode: 'grid', imgs: {}, placing: null, stampKeys: {}, libStamp: new Set(), editY: null, zoom: 0, rec: null });
   PE.thumbs.clear(); PE.pv.clear(); PE.gen++; peViewStop();
 }
 
@@ -3094,20 +3103,35 @@ function peEmpty() {
 function peSetMode(m) {
   if (m === PE.mode) return;
   if (m === 'edit' && !PE.zoom) PE.zoom = 0;
+  if (m === 'edit') { const first = PE.pages.find(p => PE.sel.has(p.id)); if (first) PE.scrollTo = first.id; }
   PE.mode = m; PE.annSel = null; peRender();
 }
-// 拖曳檔案進來（整個分頁都可以放）
+// 拖曳檔案進來（整個分頁都可以放）；在整理畫面放到縮圖之間就插在那裡
+let peFileLine = null;
+function peFileLineHide() { if (peFileLine) { peFileLine.remove(); peFileLine = null; } }
+function peFileAt(e) {
+  if (PE.mode !== 'grid' || !PE.pages.length || !e.target.closest('#peScroll') || e.target.closest('.pe-gbar')) return null;
+  return peDropSpot(e.clientX, e.clientY);
+}
 function peBodyDrop(e) {
   if (S.tab !== 'pdf' || !e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
   e.preventDefault();
   const b = $('#peBody');
-  if (e.type === 'dragover') { b && b.classList.add('drag'); const em = $('.pe-empty'); em && em.classList.add('drag'); }
-  else if (e.type === 'dragleave') { if (!e.relatedTarget || !b.contains(e.relatedTarget)) { b && b.classList.remove('drag'); const em = $('.pe-empty'); em && em.classList.remove('drag'); } }
+  if (e.type === 'dragover') {
+    b && b.classList.add('drag'); const em = $('.pe-empty'); em && em.classList.add('drag');
+    const spot = peFileAt(e);
+    if (!spot || !spot.ref) { peFileLineHide(); return; }
+    if (!peFileLine) { peFileLine = h('div', { class: 'pe-ins' }); document.body.append(peFileLine); }
+    peShowLine(peFileLine, spot.ref);
+    const sc = $('#peScroll'), r = sc.getBoundingClientRect();
+    if (e.clientY < r.top + 60) sc.scrollTop -= 14; else if (e.clientY > r.bottom - 60) sc.scrollTop += 14;
+  }
+  else if (e.type === 'dragleave') { if (!e.relatedTarget || !b.contains(e.relatedTarget)) { peFileLineHide(); b && b.classList.remove('drag'); const em = $('.pe-empty'); em && em.classList.remove('drag'); } }
   else if (e.type === 'drop') {
-    b && b.classList.remove('drag');
+    b && b.classList.remove('drag'); peFileLineHide();
     const it = Array.from(e.dataTransfer.items || []).find(i => i.kind === 'file' && /\.pdfedit$/i.test((i.getAsFile() || {}).name || ''));
     if (it && it.getAsFileSystemHandle) { const f = it.getAsFile(); it.getAsFileSystemHandle().then(fh => peOpenRecord(f, fh), () => peOpenRecord(f)); }
-    else peAddFiles(e.dataTransfer.files);
+    else { const spot = peFileAt(e); peAddFiles(e.dataTransfer.files, spot ? spot.at : undefined); }
   }
 }
 // 任何分頁都不讓拖進來的檔案把整個程式換成那個檔案
@@ -3167,6 +3191,7 @@ function peGridBar() {
     h('b', { class: 'pe-cnt' }, `${PE.pages.length} 頁`), n ? h('span', { class: 'pe-selc', title: `已選 ${n} 頁` }, peIcon('chk'), String(n)) : null,
     h('span', { class: 'pe-sp' }),
     peAb('selall', all ? '取消' : '全選', { cls: 'sm', title: all ? '取消全選' : '全選（Ctrl+A）', onclick: () => { PE.sel = all ? new Set() : new Set(PE.pages.map(p => p.id)); peRefreshSel(); } }),
+    n && !all ? peAb('undo', '取消勾選', { cls: 'sm', title: '取消全部勾選（Esc）', onclick: () => { PE.sel = new Set(); peRefreshSel(); } }) : null,
     peAb('rotl', '左轉', { cls: 'sm', disabled: !n, title: '選取的頁面向左轉', onclick: () => peRotate([...PE.sel], -90) }),
     peAb('rotr', '右轉', { cls: 'sm', disabled: !n, title: '選取的頁面向右轉', onclick: () => peRotate([...PE.sel], 90) }),
     peAb('file', '空白頁', { cls: 'sm', title: n ? '在選取頁後插入空白頁' : '最後加一頁空白頁', onclick: () => peBlank() }),
@@ -3177,7 +3202,7 @@ function peGridBar() {
 function peGridView(body) {
   const sc = h('div', { class: 'pe-scroll', id: 'peScroll' });
   const bar = peGridBar();
-  const grid = h('div', { class: 'pe-grid' + (PE.sel.size ? ' selmode' : ''), id: 'peGrid', onpointerdown: e => { if (e.target === grid && !e.ctrlKey && !e.shiftKey && PE.sel.size) { PE.sel.clear(); peRefreshSel(); } } });
+  const grid = h('div', { class: 'pe-grid' + (PE.sel.size ? ' selmode' : ''), id: 'peGrid' });
   PE.pages.forEach((pg, i) => {
     const s = pg.src ? PE.srcs[pg.src] : null;
     const card = h('div', { class: 'pe-card' + (PE.sel.has(pg.id) ? ' sel' : ''), 'data-pid': pg.id },
@@ -3206,13 +3231,10 @@ function peCardDown(e, pg, card) {
   const id = pg.id;
   if (e.shiftKey && PE.anchor) {
     const a = PE.pages.findIndex(p => p.id === PE.anchor), b = PE.pages.findIndex(p => p.id === id);
-    if (!e.ctrlKey) PE.sel.clear();
     for (let i = Math.min(a, b); i <= Math.max(a, b); i++) PE.sel.add(PE.pages[i].id);
     peRefreshSel(); return;
   }
-  if (e.ctrlKey || e.metaKey) { PE.sel.has(id) ? PE.sel.delete(id) : PE.sel.add(id); PE.anchor = id; peRefreshSel(); return; }
-  const wasSel = PE.sel.has(id);
-  if (!wasSel) { PE.sel = new Set([id]); PE.anchor = id; peRefreshSel(); }
+  const toggle = () => { PE.sel.has(id) ? PE.sel.delete(id) : PE.sel.add(id); PE.anchor = id; peRefreshSel(); };
   const sx = e.clientX, sy = e.clientY;
   let drag = null;
   const move = ev => {
@@ -3225,7 +3247,7 @@ function peCardDown(e, pg, card) {
   const up = ev => {
     document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
     if (drag) peDragEnd(drag, ev);
-    else if (wasSel && PE.sel.size > 1) { PE.sel = new Set([id]); PE.anchor = id; peRefreshSel(); }
+    else toggle();
   };
   document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
 }
@@ -3237,8 +3259,9 @@ function peRefreshSel() {
   peSizeSoon();
 }
 function peDragStart(card, ev) {
-  const ids = PE.pages.filter(p => PE.sel.has(p.id)).map(p => p.id);
-  document.querySelectorAll('.pe-card').forEach(c => { if (PE.sel.has(c.dataset.pid)) c.classList.add('ghosted'); });
+  // 拖打勾的頁＝整批一起移；拖沒打勾的頁＝只移這一頁
+  const own = card.dataset.pid, ids = PE.sel.has(own) ? PE.pages.filter(p => PE.sel.has(p.id)).map(p => p.id) : [own];
+  document.querySelectorAll('.pe-card').forEach(c => { if (ids.includes(c.dataset.pid)) c.classList.add('ghosted'); });
   const src = card.querySelector('canvas'), th = card.querySelector('.pe-thumb');
   const w = Math.min(th.offsetWidth, 130), hh = Math.round(w * th.offsetHeight / th.offsetWidth);
   const ghost = h('div', { class: 'pe-ghost', style: `width:${w}px;height:${hh}px` });
@@ -3249,22 +3272,27 @@ function peDragStart(card, ev) {
   document.body.style.cursor = 'grabbing';
   return { ids, ghost, ins, w, hh, at: null, timer: null };
 }
-function peDragMove(d, ev) {
-  d.ghost.style.left = (ev.clientX - d.w / 2) + 'px'; d.ghost.style.top = (ev.clientY - d.hh / 3) + 'px';
-  d.ev = ev;
+// 滑鼠位置對應到第幾頁前面
+function peDropSpot(x, y) {
   const cards = Array.from(document.querySelectorAll('.pe-card'));
   let at = cards.length, ref = null;
   for (let i = 0; i < cards.length; i++) {
     const r = cards[i].getBoundingClientRect();
-    if (ev.clientY < r.top - 11) { at = i; ref = { r, side: 'l' }; break; }
-    if (ev.clientY <= r.bottom + 11 && ev.clientX < r.left + r.width / 2) { at = i; ref = { r, side: 'l' }; break; }
+    if (y < r.top - 11) { at = i; ref = { r, side: 'l' }; break; }
+    if (y <= r.bottom + 11 && x < r.left + r.width / 2) { at = i; ref = { r, side: 'l' }; break; }
   }
-  if (!ref && cards.length) { const r = cards[cards.length - 1].getBoundingClientRect(); ref = { r, side: 'r' }; }
-  d.at = at;
-  if (ref) {
-    const x = ref.side === 'l' ? ref.r.left - 11 : ref.r.right + 7;
-    Object.assign(d.ins.style, { left: x + 'px', top: ref.r.top + 'px', height: ref.r.height + 'px', display: 'block' });
-  }
+  if (!ref && cards.length) ref = { r: cards[cards.length - 1].getBoundingClientRect(), side: 'r' };
+  return { at, ref };
+}
+function peShowLine(el, ref) {
+  Object.assign(el.style, { left: (ref.side === 'l' ? ref.r.left - 11 : ref.r.right + 7) + 'px', top: ref.r.top + 'px', height: ref.r.height + 'px', display: 'block' });
+}
+function peDragMove(d, ev) {
+  d.ghost.style.left = (ev.clientX - d.w / 2) + 'px'; d.ghost.style.top = (ev.clientY - d.hh / 3) + 'px';
+  d.ev = ev;
+  const spot = peDropSpot(ev.clientX, ev.clientY);
+  d.at = spot.at;
+  if (spot.ref) peShowLine(d.ins, spot.ref);
   // 靠近上下邊緣時自動捲動
   const sc = $('#peScroll'); if (!sc) return;
   const sr = sc.getBoundingClientRect(), edge = 60;
@@ -3569,6 +3597,12 @@ function peToolbar() {
         html: `<svg width="30" height="20"><line x1="4" y1="10" x2="26" y2="10" stroke="#3a414b" stroke-width="2.4" stroke-linecap="${v === 'dot' ? 'round' : 'butt'}" stroke-dasharray="${da}"/></svg>` })));
   }
   if (key === 'img') g2.append(note('拖角落縮放（Shift＝自由調整）'), h('button', { class: 'pe-ib', title: '圖片轉 90°', onclick: () => peImgRotate() }, peIcon('rotr')));
+  const sl = peSelAnns();
+  if (sl.length && sl.every(a => a.type === 'img')) {
+    const on = sl.every(peIsStamp);
+    g2.append(h('label', { class: 'pe-isstamp', title: '打勾＝匯出「沒蓋章版」時會拿掉' },
+      h('input', { type: 'checkbox', id: 'peIsStamp', checked: on, onchange: () => { pePush(); peSelAnns().forEach(a => { a.stamp = !on; }); peToolbar(); } }), '算印章'));
+  }
   if (!st) {
     if (PE.tool === 'objdel') {
       const n = PE.pages.reduce((c, p) => c + (p.del ? p.del.length : 0), 0), k = PE.objSel ? PE.objSel.keys.size : 0;
@@ -3702,7 +3736,7 @@ function peDown(e, pg, ov) {
     };
   } else if (t === 'place') {
     const P = PE.placing, im = P && PE.imgs[P.key]; if (!im) return;
-    const ar = im.nh / im.nw, a = { id: peId(), type: 'img', key: P.key, x: p0[0], y: p0[1], w: 0, h: 0, r: 0 };
+    const ar = im.nh / im.nw, a = { id: peId(), type: 'img', key: P.key, x: p0[0], y: p0[1], w: 0, h: 0, r: 0, stamp: !!P.stamp };
     PE.draft = { pid: pg.id, ann: a };
     onMove = ev => {
       const p = pePt(ev, ov), w = Math.abs(p[0] - p0[0]);
@@ -3855,6 +3889,7 @@ document.addEventListener('keydown', e => {
   if (PE.mode === 'grid') {
     if (mod && k === 'a') { e.preventDefault(); PE.sel = new Set(PE.pages.map(p => p.id)); peRefreshSel(); }
     else if ((k === 'delete' || k === 'backspace') && PE.sel.size) { e.preventDefault(); peDeletePages([...PE.sel]); }
+    else if (k === 'escape' && PE.sel.size) { PE.sel.clear(); peRefreshSel(); }
     return;
   }
   if (mod && !e.altKey && k === 'c' && peSelAnns().length) { e.preventDefault(); peCopy(); return; }
@@ -4911,7 +4946,7 @@ async function peCompressDialog(pages, total, lim) {
     if (pick == null) { const ok = opts.filter(d => res[d]); if (ok.length) { show(ok[ok.length - 1]); if (useBtn()) useBtn().disabled = false; } }
   })();
   const r = await pr; stop = true;
-  if (r === 'use' && pick != null) return { bytes: res[pick].bytes, dpi: pick };
+  if (r === 'use' && pick != null) return { bytes: res[pick].bytes, dpi: pick, raster: plan(pick), jpegQ: PE_COMPRESS_Q };
   return r === 'split' ? { split: true } : null;
 }
 
@@ -5208,13 +5243,14 @@ async function peInsertImage(opt = {}) {
   const f = await pePickImage(); if (!f) return;
   const r = await peImageDialog(f, opt); if (!r) return;
   const key = peAddImg(r.bytes, r.type, r.nw, r.nh);
-  if (r.save) { const fn = await peStampSave(r); if (fn) PE.stampKeys[fn] = key; }
-  peStartPlace(key, r.wcm, r.save ? r.name : (opt.lockSave ? r.name : '圖片'), opt.from || 'image');
+  let saved = false;
+  if (r.save) { const fn = await peStampSave(r); if (fn) { PE.stampKeys[fn] = key; saved = true; } }
+  peStartPlace(key, r.wcm, r.save ? r.name : (opt.lockSave ? r.name : '圖片'), opt.from || 'image', saved || opt.from === 'stamp');
 }
-function peStartPlace(key, wcm, name, from) {
+function peStartPlace(key, wcm, name, from, stamp = from === 'stamp') {
   peCommitText();
   if (PE.mode !== 'edit') { PE.mode = 'edit'; PE.annSel = null; }
-  PE.placing = { key, w: wcm / 2.54 * 72, name, from }; PE.tool = 'place'; PE.annSel = null;
+  PE.placing = { key, w: wcm / 2.54 * 72, name, from, stamp }; PE.tool = 'place'; PE.annSel = null;
   if (!$('#peTb')) peRender(); else { document.querySelectorAll('.pe-ov').forEach(peOvClass); PE.pages.forEach(peDrawAnns); peToolbar(); }
   toast('在頁面上點一下放置（拖曳可指定大小）');
 }
@@ -5236,6 +5272,19 @@ async function peStampSave(r) {
     toast(`已存到印章庫：${fn}`);
     return fn;
   } catch (e) { await modal('存到印章庫失敗', esc(e.message || String(e))); return null; }
+}
+/* 哪些圖片算印章：放上去時記在 a.stamp；舊紀錄沒有記號的，圖片和印章庫裡的檔案一模一樣就算 */
+const peIsStamp = a => a.type === 'img' && (a.stamp !== undefined ? a.stamp : PE.libStamp.has(a.key));
+async function peFindLibStamps() {
+  const keys = [...new Set(PE.pages.flatMap(p => p.anns.filter(a => a.type === 'img' && a.stamp === undefined).map(a => a.key)))].filter(k => PE.imgs[k] && !PE.libStamp.has(k));
+  if (!keys.length) return;
+  try {
+    const dir = await peStampDir(false); if (!dir) return;
+    for (const fn of await listFiles(dir, /\.(png|jpe?g)$/i)) {
+      const b = await peBlobBytes(await readFile(dir, fn));
+      for (const k of keys) { const m = PE.imgs[k].bytes; if (m.length === b.length && m.every((v, i) => v === b[i])) PE.libStamp.add(k); }
+    }
+  } catch (e) { console.warn('讀取印章庫失敗', e); }
 }
 // 印章庫視窗：點一下就開始蓋
 async function peStampLib() {
@@ -5349,6 +5398,7 @@ async function peDrawOn(out, page, pg, H) {
   const L = PDFLib;
   const num = peNumAnn(pg); // 號碼依整份目前的順序（只匯出部分頁面時也和畫面一樣）
   for (const a of num ? [...pg.anns, num] : pg.anns) {
+    if (PE.noStamp && peIsStamp(a)) continue;
     if (a.type === 'img') { await peDrawImg(out, page, a, H); continue; }
     const dash = peDashArr(a.dash, a.width);
     for (const p of peParts(a)) {
@@ -5454,7 +5504,7 @@ function peUniqueNames(names) {
   const used = new Set();
   return names.map(n => { let v = n, k = 2; while (used.has(v.toLowerCase())) v = `${n}(${k++})`; used.add(v.toLowerCase()); return v; });
 }
-async function peExportEach(pages, base) {
+async function peExportEach(pages, base, vers = [false]) {
   const inputs = pages.map(pg => h('input', { type: 'text', class: 'pe-each', value: pePageName(pg), spellcheck: 'false' }));
   const preIn = h('input', { type: 'text', class: 'pe-prefix', value: ls.get('peEachPrefix') || '', placeholder: '例：15○○醫院-', spellcheck: 'false' });
   const tags = pages.map(() => h('span', { class: 'pe-pre' }));
@@ -5469,27 +5519,30 @@ async function peExportEach(pages, base) {
   const dir = await pePickOut(); if (!dir) return;
   const lim = peLimit(), files = [];
   try {
-    const all = names.map(n => n + '.pdf').concat(PE.keepRec ? [base + '.pdfedit'] : []), exist = [];
+    const sfx = ns => ns ? '(未蓋章)' : '';
+    const all = names.flatMap(n => vers.map(v => n + sfx(v) + '.pdf')).concat(PE.keepRec ? [base + '.pdfedit'] : []), exist = [];
     for (const n of all) if (await fileExists(dir, n)) exist.push(n);
     if (exist.length && !await confirmBox('檔案已存在', `${exist.map(esc).join('<br>')}<br><br>要覆蓋嗎？`, '覆蓋')) return;
     // 全部產生完（含超過限制的選擇）才寫入，中途取消不會留下一半的檔案
     for (let i = 0; i < pages.length; i++) {
       const pg = pages[i]; peBusy(`匯出中… ${i + 1} / ${pages.length}`);
-      let bytes = await peBuildPdf(null, { pages: [pg] });
+      PE.noStamp = vers[0];
+      let bytes = await peBuildPdf(null, { pages: [pg] }), raster;
       if (bytes.length > lim && PE.overMode !== 'none') {
         peBusy();
         const r = await peOversizeDialog(pg, PE.pages.indexOf(pg) + 1, bytes.length, lim);
         if (!r) return;
-        if (!r.keep) { peBusy('匯出中…'); bytes = await peBuildPdf(null, { pages: [pg], raster: { [pg.id]: r.dpi } }); }
+        if (!r.keep) { peBusy('匯出中…'); raster = { [pg.id]: r.dpi }; bytes = await peBuildPdf(null, { pages: [pg], raster }); }
       }
-      files.push({ name: names[i], bytes });
+      files.push({ name: names[i] + sfx(vers[0]), bytes });
+      if (vers.length > 1) { PE.noStamp = vers[1]; files.push({ name: names[i] + sfx(vers[1]), bytes: await peBuildPdf(null, { pages: [pg], raster }) }); }
     }
     peBusy('存檔中…');
     for (const f of files) await writeFile(dir, f.name + '.pdf', new Blob([f.bytes], { type: 'application/pdf' }));
     if (PE.keepRec) { await writeFile(dir, base + '.pdfedit', new Blob([await peRecordZip()])); peRecKeep(dir, base + '.pdfedit'); }
     PE.dirty = false;
   } catch (e) { console.error(e); peBusy(); await modal('匯出失敗', esc(e.message || String(e))); return; }
-  finally { peBusy(); }
+  finally { PE.noStamp = false; peBusy(); }
   const list = files.map(f => `<li><span class="nm">${esc(f.name)}.pdf</span><b>${peMB(f.bytes.length)}</b>${f.bytes.length > lim ? '<span class="bad">⚠ 超過限制</span>' : '<span class="ok">✓</span>'}</li>`).join('');
   const btns = [{ label: '關閉', value: false, primary: !NATIVE }];
   if (NATIVE) btns.push({ label: '開啟資料夾', value: 'open', primary: true });
@@ -5505,6 +5558,10 @@ async function peExport() {
     h('label', {}, h('input', { type: 'radio', name: 'peOver', value: v, checked: PE.overMode === v }), t));
   const ovBox = h('div', { class: 'pe-scope' }, h('b', {}, '超過上傳限制時'), ...ovm);
   const sync = () => { fnRow.style.display = ovBox.style.display = each.checked ? 'none' : ''; };
+  await peFindLibStamps();
+  const hasStamp = PE.pages.some(p => p.anns.some(peIsStamp));
+  const stampBox = h('div', { class: 'pe-scope' }, h('b', {}, '印章'), ...[['with', '有蓋章'], ['without', '沒蓋章'], ['both', '兩種都要']].map(([v, t]) =>
+    h('label', {}, h('input', { type: 'radio', name: 'peStamp', value: v, checked: (ls.get('peStampBoth') ? 'both' : 'with') === v }), t)));
   const scAll = h('input', { type: 'radio', name: 'peScope', value: 'all', checked: true }), scSel = h('input', { type: 'radio', name: 'peScope', value: 'sel' });
   const eAll = h('span', { class: 'muted' }, '（計算大小中…）'), eSel = h('span', { class: 'muted' }, '（計算大小中…）');
   peEstimate(PE.pages).then(b => { eAll.textContent = `（約 ${peMB(b)}）`; }).catch(() => { eAll.textContent = ''; });
@@ -5513,6 +5570,7 @@ async function peExport() {
   const fnRow = h('label', { class: 'pe-fn' }, h('b', {}, '檔名'), nameIn, h('span', { class: 'muted' }, '.pdf'));
   const body = h('div', {},
     h('div', { class: 'pe-scope' }, h('label', {}, one, '合併成一個檔'), h('label', {}, each, '每頁一個檔')),
+    hasStamp ? stampBox : null,
     fnRow,
     canSel ? h('div', { class: 'pe-scope' },
       h('label', {}, scAll, `全部 ${PE.pages.length} 頁`, eAll),
@@ -5532,12 +5590,16 @@ async function peExport() {
   PE.overMode = (body.querySelector('input[name="peOver"]:checked') || {}).value || 'split';
   ls.set('peLimitMB', PE.limitMB); ls.set('peOverMode', PE.overMode);
   const pages = canSel && scSel.checked ? sel : PE.pages, L = peLimit();
+  const sv = hasStamp ? (body.querySelector('input[name="peStamp"]:checked') || {}).value : 'with';
+  if (hasStamp) ls.set('peStampBoth', sv === 'both');
+  const vers = sv === 'both' ? [false, true] : [sv === 'without']; // 每個版本：true＝拿掉印章
   PE.each = each.checked;
-  if (PE.each) { return peExportEach(pages, base); }
+  if (PE.each) { return peExportEach(pages, base, vers); }
   const dir = await pePickOut(); if (!dir) return;
-  let files, total = 0;
+  let files, total = 0, parts = 1;
   const rasterNote = [];
   try {
+    PE.noStamp = vers[0];
     peBusy('匯出中…');
     const bytes = await peBuildPdf((i, n) => peBusy(`匯出中… ${i} / ${n} 頁`), { pages });
     total = bytes.length;
@@ -5547,10 +5609,10 @@ async function peExport() {
       const r = await peCompressDialog(pages, bytes.length, L);
       if (!r) return;
       if (r.split) mode = 'split';
-      else { files = [{ name: base, pages, bytes: r.bytes }]; rasterNote.push(`掃描頁改用 ${r.dpi} dpi`); }
+      else { files = [{ pages, bytes: r.bytes, raster: r.raster, jpegQ: r.jpegQ }]; rasterNote.push(`掃描頁改用 ${r.dpi} dpi`); }
     }
     if (files) { /* 已壓縮成單一檔案 */ }
-    else if (bytes.length <= L || mode !== 'split') files = [{ name: base, pages, bytes }];
+    else if (bytes.length <= L || mode !== 'split') files = [{ pages, bytes }];
     else {
       peBusy('檔案超過上傳限制，正在分割…');
       const plan = await peSplitPlan(pages, L, t => peBusy(t));
@@ -5566,11 +5628,24 @@ async function peExport() {
           else plan.splice(gi + 1, 0, { pages: [last], raster: g.raster });
           b = await peBuildPdf(null, { pages: g.pages, raster: g.raster });
         }
-        files.push({ pages: g.pages, bytes: b });
+        files.push({ pages: g.pages, bytes: b, raster: g.raster });
         for (const p of g.pages) if (g.raster[p.id]) rasterNote.push(`第 ${pages.indexOf(p) + 1} 頁改用 ${g.raster[p.id]} dpi`);
       }
       let k = 0;
-      for (const f of files) { const a = k + 1; k += f.pages.length; f.name = `${base}(${a === k ? a : a + '-' + k}頁)`; }
+      for (const f of files) { const a = k + 1; k += f.pages.length; f.range = `(${a === k ? a : a + '-' + k}頁)`; }
+    }
+    parts = files.length;
+    const nameOf = (f, ns) => base + (ns ? '(未蓋章)' : '') + (f.range || '');
+    for (const f of files) f.name = nameOf(f, vers[0]);
+    if (vers.length > 1) { // 第二版照第一版的分頁與解析度，兩版才對得起來
+      PE.noStamp = vers[1];
+      const second = [];
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        peBusy(`產生沒蓋章版… ${i + 1} / ${files.length}`);
+        second.push({ pages: f.pages, name: nameOf(f, vers[1]), bytes: await peBuildPdf(null, { pages: f.pages, raster: f.raster, jpegQ: f.jpegQ }) });
+      }
+      files.push(...second);
     }
     peBusy();
     const names = files.map(f => f.name + '.pdf').concat(PE.keepRec ? [base + '.pdfedit'] : []), exist = [];
@@ -5581,6 +5656,7 @@ async function peExport() {
     if (PE.keepRec) { await writeFile(dir, base + '.pdfedit', new Blob([await peRecordZip()])); peRecKeep(dir, base + '.pdfedit'); }
     PE.dirty = false;
   } catch (e) { console.error(e); peBusy(); await modal('匯出失敗', esc(e.message || String(e))); return; }
+  finally { PE.noStamp = false; }
   peBusy();
   const btns = [{ label: '關閉', value: false, primary: !NATIVE }];
   if (NATIVE) btns.push({ label: '開啟資料夾', value: 'open', primary: true });
@@ -5588,12 +5664,12 @@ async function peExport() {
   const list = files.map(f => `<li><span class="nm">${esc(f.name)}.pdf</span><span>${f.pages.length} 頁</span><b>${peMB(f.bytes.length)}</b>${f.bytes.length > L ? '<span class="bad">⚠ 超過限制</span>' : '<span class="ok">✓</span>'}</li>`).join('')
     + (PE.keepRec ? `<li><span class="nm">${esc(base)}.pdfedit（編輯紀錄）</span></li>` : '');
   let msg = `<p style="margin-top:0">已存到「${esc(dir.name)}」：</p><ul class="pe-files">${list}</ul>`;
-  if (files.length === 1 && rasterNote.length) msg += `<p style="color:${over.length ? '#b3141f' : '#1f6b3a'}">原本約 ${peMB(total)}，已壓縮成單一檔案（${esc(rasterNote[0])}）${over.length ? `，仍超過上傳限制 ${PE.limitMB} MB` : `，${over.length ? '' : '✓ '}符合 ${PE.limitMB} MB 上傳限制`}。</p>`;
-  else if (files.length > 1) msg += `<p>合併後約 ${peMB(total)}，超過上傳限制 ${PE.limitMB} MB，已依頁序<b>自動分割成 ${files.length} 個檔案</b>${over.length ? '' : '，每個都在限制以內'}。${rasterNote.length ? `${esc(rasterNote.join('、'))}，其他頁畫質沒有改變。` : '畫質沒有改變。'}</p>`;
+  if (parts === 1 && rasterNote.length) msg += `<p style="color:${over.length ? '#b3141f' : '#1f6b3a'}">原本約 ${peMB(total)}，已壓縮成單一檔案（${esc(rasterNote[0])}）${over.length ? `，仍超過上傳限制 ${PE.limitMB} MB` : `，${over.length ? '' : '✓ '}符合 ${PE.limitMB} MB 上傳限制`}。</p>`;
+  else if (parts > 1) msg += `<p>合併後約 ${peMB(total)}，超過上傳限制 ${PE.limitMB} MB，已依頁序<b>自動分割成 ${parts} 個檔案</b>${over.length ? '' : '，每個都在限制以內'}。${rasterNote.length ? `${esc(rasterNote.join('、'))}，其他頁畫質沒有改變。` : '畫質沒有改變。'}</p>`;
   else if (over.length) msg += `<p class="bad" style="color:#b3141f">⚠ 檔案 ${peMB(files[0].bytes.length)}，超過上傳限制 ${PE.limitMB} MB。${PE.overMode === 'none' ? '可在匯出時選「壓縮」或「分割」。' : ''}</p>`;
   else msg += `<p style="color:#1f6b3a">✓ 符合 ${PE.limitMB} MB 上傳限制。</p>`;
-  if (over.length && files.length > 1) msg += `<p style="color:#b3141f">⚠ 有 ${over.length} 個檔案仍超過限制（選擇了「維持原樣」的頁面）。</p>`;
-  const r = await modal(files.length > 1 ? '匯出完成（已自動分割）' : '匯出完成', msg, btns);
+  if (over.length && parts > 1) msg += `<p style="color:#b3141f">⚠ 有 ${over.length} 個檔案仍超過限制（選擇了「維持原樣」的頁面）。</p>`;
+  const r = await modal(parts > 1 ? '匯出完成（已自動分割）' : '匯出完成', msg, btns);
   if (r === 'open') nativeOpenFolder(dir);
 }
 /* 目前的編輯紀錄檔：PE.rec = { name, fh（開啟的那個檔）或 dir（存過的資料夾） }；有位置時「存紀錄」直接覆蓋 */
@@ -5660,7 +5736,7 @@ async function peOpenRecord(file, fh) {
     for (const im of m.imgs || []) { const b = await zip.file(im.file).async('uint8array'); peAddImg(b, im.type, im.nw, im.nh, im.key); }
     PE.pages = m.pages; PE.name = m.name || peSrcName(file.name.replace(/\.pdfedit$/i, '')); PE.dirty = false;
     PE.rec = { name: file.name, fh: fh && fh.createWritable ? fh : null };
-    PE.mode = 'grid';
+    PE.mode = 'grid'; await peFindLibStamps();
   } catch (e) { peBusy(); peRender(); await modal('無法開啟', '這個檔案無法開啟：' + esc(e.message)); return; }
   peBusy(); peRender(); toast(`已開啟「${file.name}」，共 ${PE.pages.length} 頁`);
 }

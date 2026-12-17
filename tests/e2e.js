@@ -1060,6 +1060,87 @@ c.save()`, big]);
     await page.evaluate(() => { window.showOpenFilePicker = undefined; PE.tool = 'select'; });
   }
 
+  // 5k. v3.4：點一下打勾、編輯跳到打勾頁、匯入插在指定位置、有蓋章／沒蓋章
+  {
+    const { execFileSync } = require('child_process');
+    const check34 = (n, ok, extra) => check('PDF 編輯 v3.4：' + n, ok, extra);
+    const order = () => page.evaluate(() => PE.pages.map(p => p.src ? PE.srcs[p.src].name.replace('.pdf', '') + (p.idx + 1) : 'blank').join());
+    const selIdx = () => page.evaluate(() => PE.pages.map((p, i) => PE.sel.has(p.id) ? i : -1).filter(i => i >= 0).join());
+    const shot = async n => { if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, n + '.png') }); };
+    await page.click('nav button:has-text("PDF 編輯")'); await sleep(300);
+    if (await page.isVisible('#peReset')) { await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary'); }
+    await page.waitForSelector('.pe-empty');
+    let fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("選擇 PDF 檔")');
+    await (await fc).setFiles(path.join(W, 'pdf/A.pdf'));
+    await page.waitForFunction(() => PE.pages.length === 2 && document.querySelectorAll('.pe-thumb canvas').length === 2);
+    await page.click('.pe-card >> nth=0'); await page.click('.pe-card >> nth=1');
+    check34('點頁面就多選，不清掉前面的', await selIdx() === '0,1', await selIdx());
+    await page.click('.pe-card >> nth=0');
+    check34('再點一次取消那一頁', await selIdx() === '1', await selIdx());
+    await shot('v34-grid');
+    await page.click('.pe-gbar button:has-text("取消勾選")');
+    check34('取消勾選鈕', await selIdx() === '');
+    await page.click('.pe-card >> nth=0'); await page.keyboard.press('Escape');
+    check34('Esc 取消勾選', await selIdx() === '');
+    // 匯入插在打勾頁後面
+    await page.click('.pe-card >> nth=0');
+    fc = page.waitForEvent('filechooser'); await page.click('#peTop button:has-text("加入")');
+    await (await fc).setFiles(path.join(W, 'pdf/B.pdf'));
+    await page.waitForFunction(() => PE.pages.length === 3);
+    check34('加入的檔案排在打勾頁後面', await order() === 'A1,B1,A2' && await selIdx() === '1', await order() + ' / ' + await selIdx());
+    // 拖檔案到第一張縮圖前面
+    await page.keyboard.press('Escape'); await sleep(400);
+    const b64 = fs.readFileSync(path.join(W, 'pdf/B.pdf')).toString('base64');
+    const line = await page.evaluate(b64 => {
+      const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'B.pdf', { type: 'application/pdf' }));
+      const card = document.querySelector('.pe-card'), r = card.getBoundingClientRect();
+      const ev = t => card.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 10, clientY: r.top + r.height / 2 }));
+      ev('dragover'); const seen = !!document.querySelector('.pe-ins'); ev('drop'); return seen;
+    }, b64);
+    await page.waitForFunction(() => PE.pages.length === 4);
+    check34('拖檔時顯示插入線，放開就插在那裡', line && await order() === 'B1,A1,B1,A2' && !(await page.$('.pe-ins')), line + ' ' + await order());
+    // 上方「編輯」跳到打勾的頁
+    await sleep(400); await page.click('.pe-card >> nth=3');
+    await page.click('.pe-seg button:has-text("編輯")'); await page.waitForSelector('.pe-page'); await sleep(600);
+    const at = await page.evaluate(() => { const sc = $('#peScroll'), t = sc.querySelectorAll('.pe-page')[3]; return { top: sc.scrollTop, want: Math.min(t.offsetTop - 30, sc.scrollHeight - sc.clientHeight) }; });
+    check34('按「編輯」直接到打勾的那一頁', at.top > 0 && Math.abs(at.top - at.want) < 3, JSON.stringify(at));
+    // 蓋章（印章庫）與一般插圖
+    await page.click('.pe-tb [data-tool="stamp"]'); await page.waitForSelector('.modal .pe-stamp'); await page.click('.modal .pe-stamp'); await sleep(300);
+    const box = await page.locator('.pe-ov').nth(3).boundingBox();
+    await page.mouse.click(box.x + 120, box.y + 120); await sleep(200);
+    fc = page.waitForEvent('filechooser'); await page.evaluate(() => peSetTool('image'));
+    await (await fc).setFiles(path.join(W, 'pdf/stamp.png'));
+    await page.waitForSelector('.modal .btn.primary'); await page.click('.modal .ft .btn.primary'); await sleep(400);
+    await page.mouse.click(box.x + 320, box.y + 320); await sleep(300);
+    const flags = await page.evaluate(() => PE.pages[3].anns.map(a => peIsStamp(a)).join());
+    check34('印章庫蓋的算印章，插入的圖片不算', flags === 'true,false', flags);
+    // 舊紀錄沒有記號：和印章庫的檔案一樣就認得
+    const old = await page.evaluate(async () => { const a = PE.pages[3].anns[0]; delete a.stamp; PE.libStamp.clear(); await peFindLibStamps(); const ok = peIsStamp(a); return ok; });
+    check34('舊紀錄裡的章認得出來', old);
+    await page.evaluate(() => { PE.tool = 'select'; PE.placing = null; PE.annSel = { pid: PE.pages[3].id, ids: [PE.pages[3].anns[1].id] }; peDrawAnns(PE.pages[3]); peToolbar(); });
+    check34('選到圖片有「算印章」可勾', await page.isVisible('#peIsStamp') && !(await page.isChecked('#peIsStamp')));
+    await shot('v34-edit');
+    // 兩種都要
+    const imgs = f => JSON.parse(execFileSync('python3', [path.join(__dirname, 'pdf_check.py'), path.join(W, 'pdfout', f)]).toString()).images;
+    await page.click('#peExport'); await page.waitForSelector('.modal input[name=peStamp]');
+    await shot('v34-export'); pick = path.join(W, 'pdfout');
+    await page.fill('.modal .pe-name', '兩版'); await page.check('.modal input[value=both]'); await page.check('.modal input[value=none]');
+    if (await page.$('.modal input[value=all]')) await page.check('.modal input[value=all]');
+    await page.click('.modal button:has-text("選擇資料夾並匯出")'); await page.waitForSelector('.modal .hd:has-text("匯出完成")', { timeout: 30000 }); await page.click('.modal button:has-text("關閉")');
+    const w1 = imgs('兩版.pdf'), w0 = imgs('兩版(未蓋章).pdf');
+    check34('合併匯出兩版：沒蓋章版只少了印章', w1[3] === 2 && w0[3] === 1 && w0.length === 4, JSON.stringify([w1, w0]));
+    check34('匯出後頁面上的章還在', await page.evaluate(() => PE.pages[3].anns.length === 2 && PE.noStamp === false));
+    // 每頁一個檔＋兩版
+    const names = await page.evaluate(async () => {
+      const o = [pePickOut, writeFile, fileExists], w = [], wait = () => new Promise(r => setTimeout(r, 100));
+      pePickOut = async () => ({ name: 'x' }); writeFile = async (d, n) => { w.push(n); }; fileExists = async () => false; PE.keepRec = false;
+      const p = peExportEach([PE.pages[3]], 'x', [false, true]); await wait(); document.querySelector('.modal .btn.primary').click();
+      for (let k = 0; k < 80 && !document.querySelector('.modal .pe-files'); k++) await wait(); document.querySelector('.modal .btn').click(); await p;
+      [pePickOut, writeFile, fileExists] = o; return w; });
+    check34('每頁一個檔也能出兩版', names.length === 2 && names[1] === names[0].replace('.pdf', '(未蓋章).pdf'), JSON.stringify(names));
+    await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
+  }
+
   // 6. 安全：沒有通行碼或網址不對都拒絕
   const noTok = await fetch(`${base}api/info`).then(r => r.status);
   const badHost = await new Promise(res => http.get({ host: '127.0.0.1', port: PORT, path: '/api/ping', headers: { Host: 'evil.example:' + PORT } }, r => res(r.statusCode)));
