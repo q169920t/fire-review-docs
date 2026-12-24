@@ -77,6 +77,9 @@
 - 紀錄檔直接覆蓋（v3.2）：`PE.rec = { name, fh|dir }`。開啟用 `showOpenFilePicker`／拖放的 `getAsFileSystemHandle` 取得原檔，不支援時退回一般選檔（第一次存檔要選資料夾）。Ctrl+S／Ctrl+Shift+S 在 capture 階段攔截。
 - 空白鍵拖曳（v3.2）：`PE.space`、`pePanStart()`（`#peScroll` capture pointerdown）。
 - v3.4：整理畫面點卡片＝勾選切換（`peCardDown`，拖沒勾的頁只移那一頁）；`peSetMode('edit')` 跳到第一個打勾頁。`peAddFiles(files, at)`：拖到縮圖間用 `peDropSpot()` 算位置，否則插在最後一個打勾頁後。印章＝`peIsStamp(a)`（`a.stamp`；舊紀錄沒記號的用 `peFindLibStamps()` 比對印章庫檔案內容）。匯出「沒蓋章版」靠 `PE.noStamp`（只在 `peDrawOn` 略過，用完要設回 false）；兩版時第二版沿用第一版的分頁與解析度，檔名加 `(未蓋章)`。
+- 文字部分格式（v3.5）：`a.fmt = [[起, 迄, {color,bold,italic,underline,size,mark}]]`，沒寫的沿用文字框設定。排版一律走 `peLayout()`（`peBreak` 斷行、`peRuns` 分段），畫面、匯出、點陣備援共用。打字框是 contenteditable（不是 textarea），狀態在 `PE.ta`（編輯中的副本 `d`、逐字格式 `chars`、自己的復原）；結束輸入才寫回標註。工具列格式群組與色盤有 `data-fmt`，按它們不會結束輸入。
+- 色盤收合 `peDrop()`（`.pe-pop`）。圖形填滿 `a.fill`＋`a.fillOp`（1／0.4），`peShapeParts()`。方向鍵 `peNudge()`。
+- 匯出（v3.5）：紀錄檔由 `peRecStore()` 覆蓋原檔（`PE.rec`），不依匯出檔名另存。`PE.exp['資料夾/檔名'] = {sig, base, m}` 存進 edit.json，`peOutSig()` 判斷有無變動，`peExportPick()` 列清單；分割的舊檔只提示、不刪。
 
 ## v2.6：竣工查驗
 - 模板子資料夾：`scanTemplates` 會讀 `templates\<子資料夾>\`（`listDirs` 略過 `_ ~ .` 開頭），檔名記成 `子資料夾/檔名`；讀寫一律用 `readTpl(file)`／`writeTpl(file, blob)`（`tplLoc` 逐層找資料夾）。

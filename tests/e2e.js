@@ -417,7 +417,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.click('.pe-tb [data-tool="select"]');
     { const t = await page.evaluate(() => PE.pages[0].anns.find(a => a.type === 'text')); const [x, y] = await atC(t.x + 10, t.y + 8); await page.mouse.click(x, y); await sleep(150); }
     await page.click('.pe-tb button[title="粗體"]'); await page.click('.pe-tb button[title="置中"]'); await page.click('.pe-tb button[title="底線"]');
-    await page.click('.pe-tb button[title="底色"] >> nth=1'); // 黃底
+    await page.click('.pe-drop[data-k=fill]'); await page.click('.pe-tb button[title="底色"] >> nth=1'); // 黃底
     await page.click('.pe-tb button[title="文字框加外框"]'); await sleep(100);
     await page.click('.pe-tb button[title="框線顏色"] >> nth=1'); await sleep(100);
     const ft = await page.evaluate(() => PE.pages[0].anns.find(a => a.type === 'text'));
@@ -532,7 +532,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.waitForFunction(() => PE.pages.length === 4);
     await page.waitForFunction(() => /約 [\d.]+ MB/.test(document.querySelector('#peSize')?.textContent || ''), null, { timeout: 30000 });
     const est = parseFloat((await page.textContent('#peSize')).match(/約 ([\d.]+) MB/)[1]);
-    check('PDF 編輯：即時顯示合計大小（約 4.3 MB）', est > 3.9 && est < 4.8, String(est));
+    const real = ['D', 'E'].reduce((n, f) => n + fs.statSync(path.join(W, `pdf/${f}.pdf`)).size, 0) / 1e6; // 測試檔大小隨 reportlab 版本不同
+    check('PDF 編輯：即時顯示合計大小（和實際檔案相近）', Math.abs(est - real) < real * 0.1, JSON.stringify([est, real]));
     await page.waitForFunction(() => [...document.querySelectorAll('.pe-csz')].every(e => /MB/.test(e.textContent)), null, { timeout: 30000 });
     check('PDF 編輯：每頁顯示單獨大小', (await page.textContent('.pe-card >> nth=3 >> .pe-csz')).includes('MB'));
     await page.click('.pe-card >> nth=0'); await sleep(600);
@@ -763,7 +764,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // 點兩下文字框改字
     await page.click('.pe-tb [data-tool="select"]');
     { const q = await page.evaluate(() => PE.pages[0].anns.find(a => a.type === 'text')); const p = await at(0, q.x + 15, q.y + 10); await page.mouse.dblclick(...p); await sleep(300); }
-    check27('點兩下文字框可以改字', !!(await page.$('.pe-ta')) && await page.inputValue('.pe-ta') === '本次申請範圍');
+    check27('點兩下文字框可以改字', !!(await page.$('.pe-ta')) && await page.textContent('.pe-ta') === '本次申請範圍');
     await page.keyboard.press('Escape'); await sleep(150);
 
     // ---------- 批次頁碼 ----------
@@ -831,10 +832,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check27('單頁匯出印有頁碼', r2.pages === 1 && r2.boxes[0].red > 80, JSON.stringify(r2.boxes));
     // 編輯紀錄保留
     const before = (await texts()).join('|');
+    const recName = await page.evaluate(() => PE.rec ? PE.rec.name : '單頁.pdfedit');
     await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
     await page.waitForSelector('.pe-empty');
     check27('重新開始會清掉剪貼簿', await page.evaluate(() => PE.clip === null));
-    fs.copyFileSync(path.join(W, 'pdfout', '單頁.pdfedit'), path.join(W, 'pdf', 'num.pdfedit'));
+    fs.copyFileSync(path.join(W, 'pdfout', recName), path.join(W, 'pdf', 'num.pdfedit'));
     await page.evaluate(() => { window.showOpenFilePicker = undefined; }); // 走一般選檔
     fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("開啟編輯紀錄")'); await (await fc).setFiles(path.join(W, 'pdf', 'num.pdfedit'));
     await page.waitForFunction(() => PE.pages.length === 3, null, { timeout: 20000 }); await sleep(500);
@@ -1024,7 +1026,7 @@ c.save()`, big]);
     await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 100, cy + 80, { steps: 4 }); await page.mouse.up();
     check32('放開空白鍵後回到原本工具', (await pos()).n === 1);
     await page.click('.pe-tb [data-tool="text"]'); await page.mouse.click(cx - 200, cy - 100); await page.waitForSelector('.pe-ta'); await page.keyboard.type('a b');
-    check32('打字時空白鍵照常打空格', await page.inputValue('.pe-ta') === 'a b');
+    check32('打字時空白鍵照常打空格', await page.textContent('.pe-ta') === 'a b');
     // 存紀錄：第一次選位置，之後直接覆蓋（打字中按 Ctrl+S 也可以）
     const out = path.join(W, 'rec32'); fs.mkdirSync(out, { recursive: true }); pick = out;
     await page.keyboard.press('Control+s'); await page.waitForSelector('.modal .pe-name');
@@ -1138,6 +1140,157 @@ c.save()`, big]);
       for (let k = 0; k < 80 && !document.querySelector('.modal .pe-files'); k++) await wait(); document.querySelector('.modal .btn').click(); await p;
       [pePickOut, writeFile, fileExists] = o; return w; });
     check34('每頁一個檔也能出兩版', names.length === 2 && names[1] === names[0].replace('.pdf', '(未蓋章).pdf'), JSON.stringify(names));
+    await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
+  }
+
+  // 5l. v3.5：紀錄檔只有一份、方向鍵微調、部分文字格式、圖形填滿、只匯出有變動的檔案
+  {
+    const { execFileSync } = require('child_process');
+    const check35 = (n, ok, extra) => check('PDF 編輯 v3.5：' + n, ok, extra);
+    const shot = async n => { if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, n + '.png') }); };
+    const dirs = ['v35rec', 'v35a', 'v35b'].map(d => path.join(W, d)); dirs.forEach(d => fs.mkdirSync(d, { recursive: true }));
+    const [recDir, outA, outB] = dirs;
+    await page.click('nav button:has-text("PDF 編輯")'); await sleep(300);
+    if (await page.isVisible('#peReset')) { await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary'); }
+    await page.waitForSelector('.pe-empty');
+    let fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("選擇 PDF 檔")');
+    await (await fc).setFiles(path.join(W, 'pdf/A.pdf'));
+    await page.waitForFunction(() => PE.pages.length === 2 && document.querySelectorAll('.pe-thumb canvas').length === 2);
+    await page.click('.pe-seg button:has-text("編輯")'); await page.waitForSelector('.pe-page'); await sleep(500);
+    const at = async (x, y) => { const b = await page.locator('.pe-ov').nth(0).boundingBox(); return [b.x + x, b.y + y]; };
+
+    // 部分文字格式
+    await page.evaluate(() => { PE.keepRec = true; Object.assign(PE.styles.text, { color: '#d4202c', size: 14, bold: false, italic: false, underline: false, align: 'left', fill: null, border: false }); });
+    await page.click('.pe-tb [data-tool="text"]'); await page.mouse.click(...await at(100, 120)); await page.waitForSelector('.pe-ta');
+    await page.keyboard.type('ABCDEF');
+    await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Shift+ArrowRight'); await page.keyboard.press('Shift+ArrowRight'); await sleep(250);
+    await page.click('.pe-tb .pe-sw[title="顏色"] >> nth=1');
+    await page.click('.pe-tb button[title="底線"]');
+    await page.click('.pe-drop[data-k=mark]'); await page.click('.pe-tb .pe-sw[title="螢光底色"] >> nth=0');
+    check35('改格式時仍在打字中、選取保留', await page.evaluate(() => !!PE.ta && String(PE.ta.sel) === '1,3' && String(getSelection()) === 'BC'));
+    await page.selectOption('.pe-tb select[title="字的大小"]', '24'); await sleep(150);
+    check35('下拉改大小也只改選取的字', await page.evaluate(() => !!PE.ta && document.activeElement === PE.ta.el && String(getSelection()) === 'BC'));
+    await shot('v35-text-editing');
+    await page.click('.pe-drop[data-k=mark]'); await shot('v35-pop'); await page.click('.pe-drop[data-k=mark]');
+    check35('文字工具列在視窗內放得下、色盤開合不影響選取', await page.evaluate(() => { const r = document.querySelector('.pe-tr.sub'); return r.scrollWidth <= r.clientWidth + 1 && !!PE.ta && String(getSelection()) === 'BC' && !document.querySelector('.pe-pop'); }));
+    await page.keyboard.press('Escape'); await sleep(200);
+    const t1 = await page.evaluate(() => { const a = PE.pages[0].anns[0]; return { text: a.text, color: a.color, u: a.underline, size: a.size, fmt: a.fmt }; });
+    check35('只有選取的字變色、加底線、變大、螢光', t1.text === 'ABCDEF' && t1.color === '#d4202c' && !t1.u && t1.size === 14 && t1.fmt.length === 1 && t1.fmt[0][0] === 1 && t1.fmt[0][1] === 3
+      && t1.fmt[0][2].color === '#1a5fd0' && t1.fmt[0][2].underline === true && t1.fmt[0][2].size === 24 && t1.fmt[0][2].mark === '#fff200', JSON.stringify(t1));
+    check35('畫面分段顯示', (await page.locator('.pe-page >> nth=0').locator('text.pe-txt').allTextContents()).join('|') === 'A|BC|DEF');
+    // 注音／中文輸入、換行、打字框內復原
+    await page.click('.pe-tb [data-tool="select"]'); await sleep(500);
+    await page.mouse.dblclick(...await at(130, 120)); await page.waitForSelector('.pe-ta');
+    await sleep(150);
+    check35('點兩下進入打字，游標在最後、不反白', await page.evaluate(() => String(getSelection()) === '' && String(PE.ta.sel) === '6,6'));
+    await page.keyboard.press('Enter');
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.imeSetComposition', { text: 'ㄒㄧㄠ', selectionStart: 3, selectionEnd: 3 });
+    await cdp.send('Input.insertText', { text: '消防' }); await sleep(100);
+    await page.keyboard.type('OK');
+    check35('打字框：換行與中文輸入', await page.evaluate(() => PE.ta.d.text === 'ABCDEF\n消防OK'), await page.evaluate(() => JSON.stringify(PE.ta.d.text)));
+    await sleep(700); await page.keyboard.type('!'); await page.keyboard.press('Control+z');
+    check35('打字框內 Ctrl+Z', await page.evaluate(() => PE.ta.d.text === 'ABCDEF\n消防OK'), await page.evaluate(() => JSON.stringify(PE.ta.d.text)));
+    await page.keyboard.press('Control+a'); await sleep(250);
+    await page.click('.pe-tb button[title="粗體"]');
+    await page.keyboard.press('Escape'); await sleep(200);
+    check35('全選改格式＝整個文字框', await page.evaluate(() => { const a = PE.pages[0].anns[0]; return a.bold === true && a.text === 'ABCDEF\n消防OK' && a.fmt.every(f => !('bold' in f[2])); }));
+
+    // 方向鍵
+    await page.evaluate(() => { PE.tool = 'select'; PE.annSel = { pid: PE.pages[0].id, ids: [PE.pages[0].anns[0].id] }; peDrawAnns(PE.pages[0]); peToolbar(); document.activeElement.blur(); });
+    const pos = () => page.evaluate(() => [PE.pages[0].anns[0].x, PE.pages[0].anns[0].y, PE.undo.length]);
+    const p0 = await pos();
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Shift+ArrowDown');
+    const p1 = await pos();
+    check35('方向鍵移 1 點、Shift 移 10 點，連按算一步復原', Math.abs(p1[0] - p0[0] - 2) < 1e-6 && Math.abs(p1[1] - p0[1] - 10) < 1e-6 && p1[2] === p0[2] + 1, JSON.stringify([p0, p1]));
+    await page.keyboard.press('Control+z'); await sleep(200);
+    check35('方向鍵的移動可復原', (await pos())[0] === p0[0]);
+
+    // 圖形填滿
+    await page.click('.pe-tb [data-tool="rect"]');
+    await page.mouse.move(...await at(100, 300)); await page.mouse.down(); await page.mouse.move(...await at(260, 400), { steps: 4 }); await page.mouse.up(); await sleep(150);
+    await page.click('.pe-tb [data-tool="select"]'); await page.mouse.click(...await at(180, 350)); await sleep(200);
+    await page.click('.pe-drop[data-k=fill]'); await page.click('.pe-tb .pe-sw[title="填滿顏色"] >> nth=2'); await sleep(100);
+    check35('框線可以填滿', await page.evaluate(() => { const a = PE.pages[0].anns[1]; return a.type === 'rect' && a.fill === '#1a5fd0' && (a.fillOp || 1) === 1; }));
+    await page.click('.pe-tb .pe-op[data-op="0.4"]'); await sleep(150);
+    check35('可改半透明', await page.evaluate(() => PE.pages[0].anns[1].fillOp === 0.4 && !!document.querySelector('.pe-page path[fill-opacity="0.4"]')));
+    await shot('v35-fill');
+
+    // 紀錄檔：先存一份，再匯出到別的資料夾、用別的檔名
+    pick = recDir;
+    await page.click('#peSaveRec'); await page.waitForSelector('.modal .pe-name'); await page.fill('.modal .pe-name', '原紀錄'); await page.click('.modal button:has-text("選擇資料夾並存檔")'); await sleep(1500);
+    const recFile = path.join(recDir, '原紀錄.pdfedit'), m0 = fs.statSync(recFile).mtimeMs;
+    const exportEach = async () => {
+      await page.click('#peExport'); await page.waitForSelector('.modal input[value=each]');
+      await page.check('.modal input[value=each]'); if (await page.$('.modal input[value=all]')) await page.check('.modal input[value=all]');
+      await page.click('.modal button:has-text("選擇資料夾並匯出")'); await page.waitForSelector('.modal input.pe-each');
+      await page.fill('.modal .pe-prefix', ''); await page.fill('.modal input.pe-each >> nth=0', '甲'); await page.fill('.modal input.pe-each >> nth=1', '乙');
+      await page.click('.modal button:has-text("選擇資料夾")');
+    };
+    const done = async () => { await page.waitForSelector('.modal .hd:has-text("已匯出")', { timeout: 30000 }); await page.click('.modal button:has-text("關閉")'); };
+    pick = outA; await sleep(50); await exportEach(); await done();
+    check35('匯出不另存紀錄檔', !fs.readdirSync(outA).some(f => f.endsWith('.pdfedit')), fs.readdirSync(outA).join());
+    check35('匯出直接覆蓋原紀錄檔', fs.statSync(recFile).mtimeMs > m0 && fs.readdirSync(recDir).join() === '原紀錄.pdfedit', fs.readdirSync(recDir).join());
+    const colors = JSON.parse(execFileSync('python3', [path.join(__dirname, 'pdf_check.py'), path.join(outA, '甲.pdf'), JSON.stringify([[0, 0, 0, 595, 842]])]).toString());
+    check35('匯出的 PDF 有部分藍字與半透明填色', colors.boxes[0].navy > 50 && colors.boxes[0].red > 50 && colors.boxes[0].tint > 3000, JSON.stringify(colors.boxes));
+    // 只改第 2 頁後再匯出
+    const mA = fs.statSync(path.join(outA, '甲.pdf')).mtimeMs, mB = fs.statSync(path.join(outA, '乙.pdf')).mtimeMs;
+    await page.evaluate(() => { pePush(); PE.pages[1].anns.push({ id: 'z1', type: 'rect', x: 50, y: 50, w: 80, h: 40, color: '#d4202c', width: 2, dash: 'solid' }); peRender(); });
+    await sleep(300); await exportEach();
+    await page.waitForSelector('.modal .pe-picklist');
+    const ticks = () => page.$$eval('.modal .pe-picklist input', l => l.map(x => x.checked).join());
+    check35('清單只預先勾有變動的檔案', await ticks() === 'false,true', await ticks());
+    await shot('v35-pick');
+    await page.click('.modal button:has-text("匯出勾選的檔案")'); await done();
+    check35('沒變動的檔案沒有重寫', fs.statSync(path.join(outA, '甲.pdf')).mtimeMs === mA && fs.statSync(path.join(outA, '乙.pdf')).mtimeMs > mB);
+    // 換資料夾＝檔案不存在，要全部匯出
+    pick = outB; await exportEach(); await page.waitForSelector('.modal .pe-files, .modal .pe-picklist');
+    if (await page.$('.modal .pe-picklist')) { check35('換資料夾時全部勾選', await ticks() === 'true,true', await ticks()); await page.click('.modal button:has-text("匯出勾選的檔案")'); }
+    await done();
+    check35('新資料夾兩個檔都有', fs.readdirSync(outB).filter(f => f.endsWith('.pdf')).length === 2, fs.readdirSync(outB).join());
+    // 重新打開紀錄：記得上次匯出的狀態與部分格式
+    await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
+    await page.waitForSelector('.pe-empty');
+    fs.copyFileSync(recFile, path.join(W, 'pdf', 'v35.pdfedit'));
+    await page.evaluate(() => { window.showOpenFilePicker = undefined; });
+    fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("開啟編輯紀錄")'); await (await fc).setFiles(path.join(W, 'pdf', 'v35.pdfedit'));
+    await page.waitForFunction(() => PE.pages.length === 2, null, { timeout: 20000 }); await sleep(500);
+    check35('紀錄檔保留部分格式與匯出狀態', await page.evaluate(() => PE.pages[0].anns[0].fmt.length === 1 && Object.keys(PE.exp).length >= 4));
+    pick = outA; await exportEach(); await page.waitForSelector('.modal .pe-picklist');
+    check35('重開後沒改就都不勾', await ticks() === 'false,false', await ticks());
+    await page.click('.modal button:has-text("取消")'); await sleep(200);
+    await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
+    // 分割匯出也只匯出有變動的
+    await page.waitForSelector('.pe-empty');
+    fc = page.waitForEvent('filechooser'); await page.click('.pe-empty button:has-text("選擇 PDF 檔")');
+    await (await fc).setFiles([path.join(W, 'pdf/D.pdf'), path.join(W, 'pdf/E.pdf')]);
+    await page.waitForFunction(() => PE.pages.length === 4);
+    const outS = path.join(W, 'v35s'); fs.mkdirSync(outS, { recursive: true }); pick = outS;
+    const exportSplit = async () => {
+      await page.click('#peExport'); await page.waitForSelector('.modal input[value=one]');
+      await page.check('.modal input[value=one]'); await page.fill('.modal .pe-name', '分割'); await page.fill('.modal .pe-lim', '1.5'); await page.check('.modal input[value=split]');
+      if (await page.$('.modal input[value=all]')) await page.check('.modal input[value=all]');
+      await page.click('.modal button:has-text("選擇資料夾並匯出")');
+    };
+    const finish = async () => {
+      for (let k = 0; k < 120; k++) { // 單頁太大時照原樣
+        if (await page.isVisible('.modal .hd:has-text("匯出完成")')) break;
+        if (await page.isVisible('.modal .hd:has-text("太大")')) await page.click('.modal .ft .btn.primary');
+        await sleep(500);
+      }
+      await page.click('.modal button:has-text("關閉")');
+    };
+    await exportSplit(); await finish();
+    const parts = fs.readdirSync(outS).filter(f => f.endsWith('.pdf')).sort();
+    const mt = () => parts.map(f => fs.statSync(path.join(outS, f)).mtimeMs), m1 = mt();
+    await page.evaluate(() => { pePush(); PE.pages[3].anns.push({ id: 'z2', type: 'rect', x: 50, y: 50, w: 80, h: 40, color: '#d4202c', width: 2, dash: 'solid' }); peRender(); });
+    await sleep(300); await exportSplit();
+    for (let k = 0; k < 120 && !(await page.isVisible('.modal .pe-picklist')); k++) { if (await page.isVisible('.modal .hd:has-text("太大")')) await page.click('.modal .ft .btn.primary'); await sleep(500); }
+    const tk = await page.$$eval('.modal .pe-picklist input', l => l.map(x => x.checked));
+    check35('分割匯出只勾有變動的那一份', parts.length > 1 && tk.length === parts.length && tk.filter(Boolean).length === 1, JSON.stringify([parts, tk]));
+    await page.click('.modal button:has-text("匯出勾選的檔案")'); await finish();
+    check35('分割匯出沒變動的檔沒有重寫', mt().filter((t, i) => t !== m1[i]).length === 1);
     await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
   }
 
