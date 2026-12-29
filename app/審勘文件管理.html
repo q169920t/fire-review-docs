@@ -473,7 +473,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '3.5';
+const APP_VERSION = '3.5.1';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -5744,7 +5744,8 @@ async function peExportPick(items, stale) {
 // 匯出時更新編輯紀錄：有原檔就直接覆蓋原檔，不另外存一份。回傳檔名（沒存回傳 null）
 async function peRecStore(dir, base) {
   const r = PE.rec, h0 = r && (r.fh || r.dir);
-  if (h0 && !NATIVE && h0.queryPermission && await h0.queryPermission({ mode: 'readwrite' }) !== 'granted') {
+  // exe 版開啟紀錄檔拿到的也是瀏覽器的檔案物件，一樣要先取得同意
+  if (h0 && h0.queryPermission && await h0.queryPermission({ mode: 'readwrite' }) !== 'granted') {
     if (!await confirmBox('更新編輯紀錄', `要覆蓋原本的「${esc(r.name)}」，請按確定。`, '確定') || !await ensurePerm(h0)) return null;
   }
   const data = new Blob([await peRecordZip()]);

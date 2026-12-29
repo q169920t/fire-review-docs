@@ -1207,6 +1207,21 @@ c.save()`, big]);
     await page.keyboard.press('Control+z'); await sleep(200);
     check35('方向鍵的移動可復原', (await pos())[0] === p0[0]);
 
+    // v3.5.1：exe 版開啟的紀錄檔（真的檔案物件）要先按確定取得同意，才能覆蓋
+    await page.evaluate(() => {
+      const st = window.__rec = { granted: false, wrote: false, done: null, prev: PE.rec, native: !!NATIVE };
+      PE.rec = { name: 'r.pdfedit', fh: {
+        queryPermission: async () => st.granted ? 'granted' : 'prompt',
+        requestPermission: async () => { st.granted = navigator.userActivation.isActive; return st.granted ? 'granted' : 'denied'; },
+        createWritable: async () => { if (!st.granted) throw new Error('User activation is required'); return { write: async () => { st.wrote = true; }, close: async () => {} }; } } };
+      peRecStore(null, 'r').then(n => st.done = n, e => st.done = 'ERR ' + e.message);
+    });
+    await sleep(500);
+    if (await page.isVisible('.modal .btn.primary')) await page.click('.modal .btn.primary');
+    await page.waitForFunction(() => window.__rec.done !== null, null, { timeout: 10000 });
+    const rec = await page.evaluate(() => { const st = window.__rec; PE.rec = st.prev; return { native: st.native, wrote: st.wrote, done: st.done }; });
+    check35('exe 版覆蓋原紀錄檔前先取得同意', rec.native && rec.wrote && rec.done === 'r.pdfedit', JSON.stringify(rec));
+
     // 圖形填滿
     await page.click('.pe-tb [data-tool="rect"]');
     await page.mouse.move(...await at(100, 300)); await page.mouse.down(); await page.mouse.move(...await at(260, 400), { steps: 4 }); await page.mouse.up(); await sleep(150);
