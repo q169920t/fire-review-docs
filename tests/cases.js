@@ -6,7 +6,7 @@ const results = [], check = (n, ok, x = '') => { results.push(!!ok); console.log
 const ymd = d => new Date(Date.now() + 8 * 36e5 + d * 864e5).toISOString().slice(0, 10);
 const ST = [[0, '前置作業'], [3, '圖說繪製'], [4, '圖審文件準備'], [5, '圖審掛件'], [6, '圖審缺失改善'], [7, '圖審核准'], [12, '結案']].map(([n, name]) => ({ n, name }));
 const C = (id, name, stage, o) => ({ id, name, owner: '測試建設', contact: '王先生', phone: '04-0000', email: '', site: '測試市測試路', type: '新建', scope: ['審勘'], stages: ST, stage, block: '', updated: ymd(-2), created: ymd(-60), stopped: false, old: [], ...o });
-const cases = [C('26-001', '測試倉儲', 5, { updated: ymd(-31) }), C('26-002', '測試醫院', 0), C('26-003', '測試校舍', 6, { block: '等補件', old: ['26-009'] }), C('26-004', '測試廠房', 12)];
+const cases = [C('26-001', '測試倉儲', 5, { updated: ymd(-31) }), C('26-002', '測試醫院', 0), C('26-003', '測試校舍', 6, { block: '等補件', old: ['26-009'] }), C('26-004', '測試廠房', 12), C('26-005', '只有工程', 5, { scope: ['工程'] }), C('26-006', '其他案', 5, { scope: [] })];
 const put = results2 => fs.writeFileSync(path.join(CMD, '案件清單.json'), JSON.stringify({ v: 1, at: Date.now(), env: '正式', cases, results: results2 || {} }));
 (async () => {
   fs.mkdirSync(path.join(CMD, '紀錄'), { recursive: true });
@@ -24,7 +24,7 @@ const put = results2 => fs.writeFileSync(path.join(CMD, '案件清單.json'), JS
   put(); await page.fill('#userName', '小陳'); await page.dispatchEvent('#userName', 'change');
   await page.click('#cmReload'); await sleep(500); check('預設看我負責的，還沒分配是空的', (await page.textContent('.cm-list')).includes('目前沒有你負責的案件'));
   await page.click('button:has-text("看全部案件")'); await sleep(200);
-  check('全部＝進行中 2 件（前置作業沒完成的不出現），最久沒動的在上面', (await page.locator('[data-case]').count()) === 2 && !(await page.isVisible('[data-case="26-002"]')) && (await page.locator('[data-case]').first().textContent()).includes('31 天沒動'));
+  check('全部＝進行中 2 件（前置作業沒完成的不出現），最久沒動的在上面', (await page.locator('[data-case]').count()) === 2 && !(await page.isVisible('[data-case="26-002"]')) && !/只有工程|其他案/.test(await page.textContent('.cm-list')) && (await page.locator('[data-case]').first().textContent()).includes('31 天沒動'));
   await page.selectOption('#cmSt', 'block'); check('卡關只剩 1 件', (await page.locator('[data-case]').count()) === 1); await page.selectOption('#cmSt', 'on');
 
   // 分配

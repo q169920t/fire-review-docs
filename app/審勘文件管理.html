@@ -2025,9 +2025,11 @@ function cmPeople() {
   if (cmMe()) s.add(cmMe());
   return [...s].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
 }
+/* 只顯示審勘類案件，而且前置作業已完成（會計系統那端也不會給） */
+const cmShown = c => c.stage !== 0 && (c.scope || []).some(s => s !== '工程');
 /* 還沒生效的變更先顯示在畫面上 */
 function cmCases() {
-  return ((CM.list && CM.list.cases) || []).filter(c => c.stage !== 0).map(c => {   // 前置作業沒完成的不顯示（會計系統那端也不會給）
+  return ((CM.list && CM.list.cases) || []).filter(cmShown).map(c => {
     const o = { ...c, wait: false };
     for (const q of CM.reqs) if (q.caseId === c.id && !q.res) { o.wait = true; if (q.op === 'stage') { o.stage = q.stage; o.block = ''; } else o.block = q.block; }
     o.i = o.stages.findIndex(s => s.n === o.stage); o.stName = (o.stages[o.i] || {}).name || '';
