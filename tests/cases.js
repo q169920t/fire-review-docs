@@ -24,7 +24,7 @@ const put = results2 => fs.writeFileSync(path.join(CMD, '案件清單.json'), JS
   put(); await page.fill('#userName', '小陳'); await page.dispatchEvent('#userName', 'change');
   await page.click('#cmReload'); await sleep(500); check('預設看我負責的，還沒分配是空的', (await page.textContent('.cm-list')).includes('目前沒有你負責的案件'));
   await page.click('button:has-text("看全部案件")'); await sleep(200);
-  check('全部＝進行中 3 件，最久沒動的在上面', (await page.locator('[data-case]').count()) === 3 && (await page.locator('[data-case]').first().textContent()).includes('31 天沒動'));
+  check('全部＝進行中 2 件（前置作業沒完成的不出現），最久沒動的在上面', (await page.locator('[data-case]').count()) === 2 && !(await page.isVisible('[data-case="26-002"]')) && (await page.locator('[data-case]').first().textContent()).includes('31 天沒動'));
   await page.selectOption('#cmSt', 'block'); check('卡關只剩 1 件', (await page.locator('[data-case]').count()) === 1); await page.selectOption('#cmSt', 'on');
 
   // 分配
@@ -61,7 +61,7 @@ const put = results2 => fs.writeFileSync(path.join(CMD, '案件清單.json'), JS
   await page.click('#cmBlock'); await page.fill('#cmBlockText', '等補圖'); await ok(); await sleep(300);
   const f2 = fs.readdirSync(box)[0]; put({ [f2.slice(0, -5)]: { ok: false, msg: '關卡已經被別人改過，請重新確認', at: 1 } }); await page.click('#cmReload'); await sleep(500);
   check('失敗會說原因，按知道了就收走', (await page.textContent('.cm-err')).includes('被別人改過')); await page.click('.cm-err button'); await sleep(300); check('失敗的回傳檔收走', fs.readdirSync(box).length === 0);
-  await page.click('#cmBack'); await page.click('.cm-seg button:has-text("全部")'); await page.click('[data-case="26-002"]'); check('前置作業不能推進', !(await page.isVisible('#cmNext')) && (await page.textContent('#cmStage')).includes('由會計推進'));
+  await page.click('#cmBack'); await page.click('.cm-seg button:has-text("全部")'); 
 
   // 同事的檔合併：同一項取最後改的；舊案號跟著新案件
   const k = Object.keys(rec.recs).find(x => x.startsWith('todo|'));

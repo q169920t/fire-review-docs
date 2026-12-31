@@ -2027,7 +2027,7 @@ function cmPeople() {
 }
 /* 還沒生效的變更先顯示在畫面上 */
 function cmCases() {
-  return ((CM.list && CM.list.cases) || []).map(c => {
+  return ((CM.list && CM.list.cases) || []).filter(c => c.stage !== 0).map(c => {   // 前置作業沒完成的不顯示（會計系統那端也不會給）
     const o = { ...c, wait: false };
     for (const q of CM.reqs) if (q.caseId === c.id && !q.res) { o.wait = true; if (q.op === 'stage') { o.stage = q.stage; o.block = ''; } else o.block = q.block; }
     o.i = o.stages.findIndex(s => s.n === o.stage); o.stName = (o.stages[o.i] || {}).name || '';
@@ -2105,7 +2105,7 @@ function viewMgmt(main) {
 function cmDetail(main, c) {
   cmReady(main, '案件管理');
   const fail = CM.reqs.filter(q => q.caseId === c.id && q.res && !q.res.ok && q.dev === cmDev());
-  const next = c.stages[c.i + 1], prev = c.stages[c.i - 1], can = !c.wait && !c.stopped && c.stage !== 0;
+  const next = c.stages[c.i + 1], prev = c.stages[c.i - 1], can = !c.wait && !c.stopped;
   main.append(h('div', { class: 'row', style: 'margin-bottom:12px' },
     h('button', { class: 'btn', id: 'cmBack', onclick: () => { CM.id = null; render(); } }, '← 回清單'),
     h('div', { style: 'flex:1;min-width:220px' }, h('b', { style: 'font-size:19px' }, c.name), h('div', { class: 'muted' }, [c.id, c.owner, c.type, c.scope.join('＋')].filter(Boolean).join('・'))),
@@ -2116,7 +2116,6 @@ function cmDetail(main, c) {
     fail.map(q => h('div', { class: 'cm-err' }, h('span', {}, (q.op === 'stage' ? '關卡沒有改成功：' : '卡關原因沒有改成功：') + q.res.msg), h('button', { class: 'btn small', onclick: () => cmDropReq(q) }, '知道了'))),
     h('div', { class: 'cm-stages' }, c.stages.map((s, i) => h('span', { class: i < c.i ? 'past' : i === c.i ? 'now' : '' }, s.name))),
     c.block ? h('div', { class: 'cm-block' }, '卡關：' + c.block) : null,
-    c.stage === 0 && !c.stopped ? h('p', { class: 'muted', style: 'margin:0' }, '前置作業由會計推進') : null,
     can ? h('div', { class: 'row' },
       next ? h('button', { class: 'btn primary', id: 'cmNext', onclick: () => cmStage(c, next) }, `推進到「${next.name}」`) : null,
       prev && prev.n !== 0 ? h('button', { class: 'btn', id: 'cmPrev', onclick: () => cmStage(c, prev) }, `退回「${prev.name}」`) : null,
