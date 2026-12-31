@@ -1309,6 +1309,65 @@ c.save()`, big]);
     await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary');
   }
 
+  // 5m. v3.6：快速簽章（假圖檔、假姓名）
+  {
+    const { execFileSync } = require('child_process');
+    const check36 = (n, ok, extra) => check('快速簽章：' + n, ok, extra);
+    const qs = path.join(W, 'qs'), out = path.join(qs, 'out'); fs.mkdirSync(out, { recursive: true });
+    execFileSync('python3', ['-c', `
+import sys
+from PIL import Image
+from reportlab.pdfgen import canvas
+d = sys.argv[1]
+for n, size, col in (('王測試-執業章&簽名', (600, 300), (220, 0, 0, 255)), ('王測試-執業章', (400, 400), (0, 0, 220, 255)), ('竣工圖章', (700, 300), (0, 160, 0, 255))):
+    Image.new('RGBA', size, col).save(d + '/' + n + '.png')
+for name, sizes in (('plan', [(2384, 1684)] * 2), ('mix', [(2384, 1684), (1191, 842)])):
+    c = canvas.Canvas(d + '/' + name + '.pdf')
+    for wh in sizes:
+        c.setPageSize(wh); c.rect(31.9, 160, 248.7, 188.4); c.showPage()
+    c.save()
+`, qs]);
+    await page.click('nav button:has-text("PDF 編輯")'); await sleep(300);
+    const reset = async () => { if (await page.isVisible('#peReset')) { await page.click('#peReset'); await sleep(200); if (await page.isVisible('.modal')) await page.click('.modal .btn.primary'); } await page.waitForSelector('.pe-empty'); };
+    await reset();
+    await page.click('.pe-empty button:has-text("快速簽章")'); await page.waitForSelector('.modal .hd:has-text("快速簽章")');
+    check36('沒有圖檔時請使用者放入', (await page.textContent('.modal .bd')).includes('還沒有簽章圖檔') && !(await page.isVisible('.modal button:has-text("並蓋章")')));
+    let fc = page.waitForEvent('filechooser'); await page.click('.modal button:has-text("放入圖檔")');
+    await (await fc).setFiles(['王測試-執業章&簽名', '王測試-執業章', '竣工圖章'].map(n => ({ name: n + '.png', mimeType: 'image/png', buffer: fs.readFileSync(path.join(qs, n + '.png')) })));
+    await page.waitForSelector('.modal input[name=peSignWho]');
+    check36('圖檔放進系統資料夾', fs.readdirSync(path.join(W, 'root', '簽章圖')).length === 3, String(fs.readdirSync(path.join(W, 'root', '簽章圖'))));
+    const sign = async (kind, file) => {
+      await page.check(`.modal input[name=peSignKind][value="${kind}"]`);
+      if (file) { const f = page.waitForEvent('filechooser'); await page.click('.modal button:has-text("並蓋章")'); await (await f).setFiles(path.join(qs, file)); }
+      else await page.click('.modal .ft button:has-text("蓋章")');
+    };
+    await sign('竣工', 'plan.pdf');
+    await page.waitForFunction(() => PE.pages.length === 2 && PE.pages[1].anns.length === 2); await sleep(500);
+    const boxes = () => page.evaluate(() => PE.pages.map(p => p.anns.map(a => [a.x, a.y, a.w, a.h].map(v => Math.round(v * 10) / 10))));
+    const b = await boxes(), want = [[[54.4, 1366.4, 255.1, 127.6], [49.2, 1345.4, 231.4, 99.2]], [[54.4, 1366.4, 127.6, 127.6], [49.2, 1345.4, 231.4, 99.2]]];
+    check36('位置與尺寸和原工具相同', b.every((p, i) => p.every((r, j) => r.every((v, k) => Math.abs(v - want[i][j][k]) < 0.15))), JSON.stringify(b));
+    check36('進到編輯畫面、檔名加 _簽證', await page.evaluate(() => PE.mode === 'edit' && PE.name === 'plan_簽證'));
+    // 換成圖審重蓋：不重複
+    await page.click('#peQuickSign'); await page.waitForSelector('.modal input[name=peSignWho]');
+    await sign('圖審'); await sleep(600);
+    check36('重蓋會換掉上次的章', (await boxes()).every(p => p.length === 1));
+    pick = out; const kr = await page.evaluate(() => { const k = PE.keepRec; PE.keepRec = false; return k; });
+    await page.click('#peExport'); await page.waitForSelector('.modal .pe-name');
+    check36('匯出預設檔名', (await page.inputValue('.modal .pe-name')) === 'plan_簽證');
+    await page.click('.modal button:has-text("選擇資料夾並匯出")'); await page.waitForSelector('.modal .hd:has-text("匯出完成")', { timeout: 30000 }); await page.click('.modal button:has-text("關閉")');
+    check36('匯出成功', fs.existsSync(path.join(out, 'plan_簽證.pdf')));
+    await page.evaluate(k => { PE.keepRec = k; }, kr);
+    // 非 A1 頁：提醒後可跳過
+    await reset();
+    await page.click('#peQuickSign'); await page.waitForSelector('.modal input[name=peSignWho]');
+    await sign('圖審', 'mix.pdf');
+    await page.waitForSelector('.modal .hd:has-text("不是 A1")');
+    check36('非 A1 頁有提醒', (await page.textContent('.modal .bd')).includes('第 2 頁'));
+    await page.click('.modal button:has-text("跳過這些頁")'); await sleep(500);
+    check36('跳過非 A1 頁', await page.evaluate(() => PE.pages[0].anns.length === 1 && PE.pages[1].anns.length === 0));
+    await reset();
+  }
+
   // 6. 安全：沒有通行碼或網址不對都拒絕
   const noTok = await fetch(`${base}api/info`).then(r => r.status);
   const badHost = await new Promise(res => http.get({ host: '127.0.0.1', port: PORT, path: '/api/ping', headers: { Host: 'evil.example:' + PORT } }, r => res(r.statusCode)));

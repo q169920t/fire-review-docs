@@ -23,7 +23,7 @@
   - `ui_windows.go`：視窗、選資料夾對話框；`ui_other.go`：Linux 開發測試用（不開視窗）
   - 程式圖示：`app.ico`（原稿 `app-icon.svg`）→ `app.rc` → `rsrc_windows_amd64.syso`（資源編號 1，`ui_windows.go` 的 `IconId: 1` 要一致；go build 自動帶入）。換圖示＝換 app.ico 後重跑 `llvm-windres-18 --target=pe-x86-64 -i app.rc -o rsrc_windows_amd64.syso`，並調升 ShellVersion。HTML 的 `<link rel="icon">` 是瀏覽器分頁用的同一張圖。
   - `build.sh`：編譯 `dist/FireReviewDocs.exe`（會把 HTML 複製成 `shell/app.html` 內嵌）
-- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，314 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
+- `tests/`：端對端測試，`bash tests/run.sh`（Linux 跑本機服務 + Playwright Chromium，323 項；PDF 編輯的檢查用 `tests/pdf_check.py`，需要 pypdf、pypdfium2、reportlab）
 - `.github/workflows/release.yml`：main 上 CHANGELOG 出現有日期的新版本時，自動編譯並建立 Release
 - `docs/`：給人看的說明；`CHANGELOG.md`：每次發布的更新說明（白話）
 
@@ -81,6 +81,7 @@
 - 色盤收合 `peDrop()`（`.pe-pop`）。圖形填滿 `a.fill`＋`a.fillOp`（1／0.4），`peShapeParts()`。方向鍵 `peNudge()`。
 - 匯出（v3.5）：紀錄檔由 `peRecStore()` 覆蓋原檔（`PE.rec`），不依匯出檔名另存。`PE.exp['資料夾/檔名'] = {sig, base, m}` 存進 edit.json，`peOutSig()` 判斷有無變動，`peExportPick()` 列清單；分割的舊檔只提示、不刪。
 - 檔案寫入權限（v3.5.1）：exe 版用 `showOpenFilePicker`／拖放取得的是**真的**瀏覽器檔案物件（不是 `NFile`），寫入前一樣要先 `queryPermission`，沒有就用按鈕讓使用者點一下再 `requestPermission`；不可用 `!NATIVE` 略過。
+- 快速簽章（v3.6）：`peQuickSign()`，座標與尺寸在 `PE_SIGN`（A1 橫向圖框）。圖檔在系統資料夾 `簽章圖\`（`姓名-執業章&簽名.png`、`姓名-執業章.png`、`竣工圖章.png`），簽章人員由檔名決定；**圖檔與姓名不可放進 GitHub**。蓋上的是一般圖片標註（`stamp:true, qs:true`），重蓋時先拿掉 `qs` 的。
 
 ## v2.6：竣工查驗
 - 模板子資料夾：`scanTemplates` 會讀 `templates\<子資料夾>\`（`listDirs` 略過 `_ ~ .` 開頭），檔名記成 `子資料夾/檔名`；讀寫一律用 `readTpl(file)`／`writeTpl(file, blob)`（`tplLoc` 逐層找資料夾）。

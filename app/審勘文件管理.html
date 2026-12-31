@@ -473,7 +473,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '3.5.1';
+const APP_VERSION = '3.6';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -3133,6 +3133,7 @@ function peRender() {
     peAb('plus', '加入', { title: '加入 PDF（也可以直接把檔案拖進來）', onclick: () => pePickFiles() }),
     peAb('folder', '開啟', { title: '開啟編輯紀錄（.pdfedit）', onclick: () => pePickRecord() }),
     has ? peAb('noann', '清註解', { id: 'peStripAnn', title: '清除原有註解：把 PDF 原本就有的註解、批註、連結、表單欄位全部清除', onclick: () => peStripAnnots() }) : null,
+    peAb('stamp', '快速簽章', { id: 'peQuickSign', title: '在消防圖蓋執業章、簽名、竣工圖章', onclick: () => peQuickSign() }),
     h('span', { class: 'pe-sp' }),
     has ? peAb('pgnum', '頁碼', { id: 'peNumBtn', title: '批次頁碼、圖名', onclick: () => peNumDialog() }) : null,
     has ? h('span', { class: 'pe-size', id: 'peSize' }) : null,
@@ -3155,7 +3156,8 @@ function peEmpty() {
     h('h3', {}, '把 PDF 檔拖到這裡'),
     h('div', {}, '可一次放多個檔案'),
     h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => pePickFiles() }, '選擇 PDF 檔'),
-      h('button', { class: 'btn', onclick: () => pePickRecord() }, '開啟編輯紀錄')));
+      h('button', { class: 'btn', onclick: () => pePickRecord() }, '開啟編輯紀錄'),
+      h('button', { class: 'btn', onclick: () => peQuickSign() }, '快速簽章')));
   return h('div', { class: 'pe-scroll' }, box);
 }
 function peSetMode(m) {
@@ -5383,6 +5385,115 @@ async function peStripAnnots() {
   if (!await confirmBox('清除原有註解', `清除 ${pages.length} 頁的 ${n} 個註解？（可復原）`, '清除')) return;
   pePush(); pages.forEach(p => { p.noAnn = true; }); peRender();
   toast(`已清除 ${n} 個原有註解`);
+}
+
+/* ---------- 快速簽章（v3.6）：A1 橫向圖框蓋執業章、簽名、竣工圖章 ---------- */
+const PE_SIGN_DIR = '簽章圖', PE_SIGN_JG = '竣工圖章.png';
+// 位置與尺寸（PDF points，畫面左上原點），依 A1 橫向消防圖框量得
+const PE_SIGN = (() => {
+  const mm = 72 / 25.4, dia = 45 * mm;
+  return { W: 2384, H: 1684, dia, cx: 118.15, cy: (1336 + 1524.4) / 2, // 執業章圓心（簽章欄垂直置中）
+    jgH: 35 * mm, jgRight: 280.6, jgCy: (1198.7 + 1307.9) / 2 + 50 * mm };
+})();
+async function peSignDir(create) {
+  if (!S.root) return null;
+  if (!NATIVE && !await ensurePerm(S.root)) return null;
+  return getSub(S.root, PE_SIGN_DIR, create);
+}
+// 資料夾裡的圖檔：姓名-執業章&簽名.png（第 1 頁）、姓名-執業章.png（第 2 頁起）、竣工圖章.png
+async function peSignFiles(dir) {
+  const people = {}; let jg = null;
+  if (dir) for await (const f of dir.values()) {
+    if (f.kind !== 'file') continue;
+    const m = f.name.match(/^(.+)-執業章(&簽名)?\.png$/i);
+    if (m) (people[m[1]] = people[m[1]] || {})[m[2] ? 'first' : 'rest'] = f.name;
+    else if (f.name.toLowerCase() === PE_SIGN_JG) jg = f.name;
+  }
+  return { people, jg };
+}
+const peSignOk = n => /^.+-執業章(&簽名)?\.png$/i.test(n) || n === PE_SIGN_JG;
+function peSignImport(dir) {
+  return new Promise(res => {
+    const inp = h('input', { type: 'file', accept: '.png,image/png', multiple: true, style: 'display:none', id: 'peSignInput',
+      onchange: async () => {
+        const all = Array.from(inp.files), ok = all.filter(f => peSignOk(f.name)); inp.remove();
+        try { for (const f of ok) await writeFile(dir, f.name, f); }
+        catch (e) { await modal('放入圖檔失敗', esc(e.message || String(e))); return res(); }
+        if (ok.length < all.length) await modal('有圖檔沒有放入', `檔名不符合規則：<br>${all.filter(f => !peSignOk(f.name)).map(f => esc(f.name)).join('<br>')}<br><br>請改成「姓名-執業章&amp;簽名.png」「姓名-執業章.png」或「${PE_SIGN_JG}」。`);
+        else if (ok.length) toast(`已放入 ${ok.length} 個圖檔`);
+        res();
+      }, oncancel: () => { inp.remove(); res(); } });
+    document.body.append(inp); inp.click();
+  });
+}
+async function peQuickSign() {
+  peCommitText();
+  const dir = await peSignDir(true);
+  if (!dir) { await modal('無法使用快速簽章', '要先開啟系統資料夾（簽章圖檔放在裡面）。'); return; }
+  const { people, jg } = await peSignFiles(dir), names = Object.keys(people).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+  const last = ls.get('peSign', {}) || {}, has = PE.pages.length > 0;
+  const radio = (group, value, label, on) => h('label', { class: 'chk', style: 'margin:4px 0' }, h('input', { type: 'radio', name: group, value, checked: on }), label);
+  const who = names.includes(last.who) ? last.who : names[0];
+  const body = h('div', { class: 'pe-sign' },
+    names.length ? h('div', {}, h('b', {}, '簽章人員'), ...names.map(n => radio('peSignWho', n, n, n === who)))
+      : h('p', { style: 'margin-top:0' }, `系統資料夾的「${PE_SIGN_DIR}」裡還沒有簽章圖檔。請按「放入圖檔」，選取：姓名-執業章&簽名.png、姓名-執業章.png、${PE_SIGN_JG}。`),
+    names.length ? h('div', { style: 'margin-top:12px' }, h('b', {}, '圖面類型'), radio('peSignKind', '圖審', '圖審', last.kind !== '竣工'), radio('peSignKind', '竣工', '竣工（每頁加竣工圖章）', last.kind === '竣工')) : null,
+    h('p', { class: 'muted', style: 'margin-bottom:0' }, names.length ? (has ? '蓋在目前開啟的全部頁面，第 1 頁含簽名。蓋好可檢查、微調，再按「匯出」。' : '下一步選擇消防圖 PDF；蓋好可檢查、微調，再按「匯出」。') : '圖檔放在共用資料夾，同事也能使用。'));
+  const v = await modal('快速簽章', body, [{ label: '取消', value: false }, { label: '放入圖檔', value: 'import', primary: !names.length },
+    ...(names.length ? [{ label: has ? '蓋章' : '選擇 PDF 並蓋章', value: 'go', primary: true }] : [])]);
+  if (v === 'import') { await peSignImport(dir); return peQuickSign(); }
+  if (v !== 'go') return;
+  const name = body.querySelector('input[name=peSignWho]:checked').value, kind = body.querySelector('input[name=peSignKind]:checked').value;
+  ls.set('peSign', { who: name, kind });
+  const p = people[name], need = [[p.first, `${name}-執業章&簽名.png`], [p.rest, `${name}-執業章.png`]];
+  if (kind === '竣工') need.push([jg, PE_SIGN_JG]);
+  const missing = need.filter(x => !x[0]).map(x => x[1]);
+  if (missing.length) { await modal('缺少簽章圖檔', `「${PE_SIGN_DIR}」資料夾裡少了：<br>${missing.map(esc).join('<br>')}`); return; }
+  if (!PE.pages.length) {
+    const files = await new Promise(res => {
+      const inp = h('input', { type: 'file', accept: '.pdf,application/pdf', multiple: true, style: 'display:none', id: 'peFileInput',
+        onchange: () => { const fs = Array.from(inp.files); inp.remove(); res(fs); }, oncancel: () => { inp.remove(); res([]); } });
+      document.body.append(inp); inp.click();
+    });
+    if (!files.length) return;
+    await peAddFiles(files);
+    if (!PE.pages.length) return;
+  }
+  try {
+    const load = async file => {
+      const bytes = await peBlobBytes(await readFile(dir, file)), bm = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const key = Object.keys(PE.imgs).find(k => { const m = PE.imgs[k].bytes; return m.length === bytes.length && m.every((x, i) => x === bytes[i]); });
+      return { key: key || peAddImg(bytes, 'png', bm.width, bm.height), nw: bm.width, nh: bm.height };
+    };
+    const first = await load(p.first), rest = await load(p.rest), jgIm = kind === '竣工' ? await load(jg) : null;
+    const odd = PE.pages.map((pg, i) => ({ pg, i, d: peDims(pg) })).filter(x => Math.abs(x.d.W - PE_SIGN.W) > 15 || Math.abs(x.d.H - PE_SIGN.H) > 15);
+    let skip = new Set();
+    if (odd.length) {
+      const list = odd.slice(0, 12).map(x => `第 ${x.i + 1} 頁（${Math.round(x.d.W * 25.4 / 72)} × ${Math.round(x.d.H * 25.4 / 72)} mm）`).join('<br>') + (odd.length > 12 ? `<br>…共 ${odd.length} 頁` : '');
+      const c = await modal('有頁面不是 A1 橫向', `蓋章位置是照 A1 橫向（841 × 594 mm）圖框量的，下列頁面尺寸不同：<br>${list}`,
+        [{ label: '取消', value: false }, { label: '跳過這些頁', value: 'skip' }, { label: '照樣蓋', value: 'all', primary: true }]);
+      if (!c) return;
+      if (c === 'skip') skip = new Set(odd.map(x => x.pg.id));
+    }
+    pePush();
+    const put = (pg, im, x, y, w, h_) => pg.anns.push({ id: peId(), type: 'img', key: im.key, x, y, w, h: h_, r: 0, stamp: true, qs: true });
+    let n = 0;
+    PE.pages.forEach((pg, i) => {
+      pg.anns = pg.anns.filter(a => !a.qs); // 重蓋（換人、換類型）時先拿掉上次快速簽章蓋的
+      if (skip.has(pg.id)) return;
+      const C = PE_SIGN;
+      if (!i) put(pg, first, C.cx - C.dia / 2, C.cy - C.dia / 2, C.dia * first.nw / first.nh, C.dia);
+      else { const k = Math.min(C.dia / rest.nw, C.dia / rest.nh), w = rest.nw * k, ht = rest.nh * k; put(pg, rest, C.cx - w / 2, C.cy - ht / 2, w, ht); }
+      if (jgIm) { const w = C.jgH * jgIm.nw / jgIm.nh; put(pg, jgIm, C.jgRight - w, C.jgCy - C.jgH / 2, w, C.jgH); }
+      n++;
+    });
+    const src = PE.pages[0].src && PE.srcs[PE.pages[0].src];
+    const base = src ? peSrcName(src.name) : (PE.name || '消防圖');
+    PE.name = base.replace(/_簽證$/, '') + '_簽證';
+    PE.dirty = true; PE.mode = 'edit'; PE.tool = 'select'; PE.annSel = null; PE.scrollTo = PE.pages[0].id;
+    peRender();
+    toast(n ? `已在 ${n} 頁蓋章，檢查後按「匯出」` : '沒有蓋章（全部頁面都跳過了）', 5000);
+  } catch (e) { console.error(e); await modal('快速簽章失敗', esc(e.message || String(e))); }
 }
 
 /* ---------- 插入圖片、印章庫 ---------- */
