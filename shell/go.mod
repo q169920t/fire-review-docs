@@ -17,6 +17,7 @@ replace gopkg.in/yaml.v2 => github.com/go-yaml/yaml v2.4.0+incompatible
 require (
 	github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808
 	github.com/ncruces/zenity v0.10.14
+	golang.org/x/text v0.22.0
 )
 
 require (

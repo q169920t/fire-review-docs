@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
 )
 
 type devUI struct{}
@@ -17,9 +18,26 @@ func newUI(s *Server) UI { return devUI{} }
 
 func (devUI) PickDir(title, start string) (string, error) { return os.Getenv("FIRE_PICK"), nil }
 func (devUI) Open(path string) error                      { fmt.Println("open:", path); return nil }
-func (devUI) Restart() error                               { fmt.Println("restart requested"); return nil }
-func (devUI) Alert(title, msg string)                      { fmt.Println(title+":", msg) }
-func (devUI) CanSelfUpdate() bool                          { return false }
+
+// 測試用：搬到 FIRE_TRASH（沒設定時用暫存資料夾）
+func (devUI) Trash(paths []string) error {
+	dir := os.Getenv("FIRE_TRASH")
+	if dir == "" {
+		dir = filepath.Join(os.TempDir(), "fire-trash")
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for _, p := range paths {
+		if err := os.Rename(p, uniquePath(dir, filepath.Base(p))); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+func (devUI) Restart() error          { fmt.Println("restart requested"); return nil }
+func (devUI) Alert(title, msg string) { fmt.Println(title+":", msg) }
+func (devUI) CanSelfUpdate() bool     { return false }
 
 func runUI(s *Server, url string) {
 	fmt.Println("serving", url)

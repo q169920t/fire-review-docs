@@ -31,7 +31,7 @@ import (
 )
 
 // ShellVersion 是 exe 外殼本身的版本；只有外殼程式碼改變時才需要調升。
-const ShellVersion = "1.1"
+const ShellVersion = "1.2"
 
 const (
 	appDirName    = "審勘文件管理"
@@ -108,6 +108,7 @@ type Server struct {
 type UI interface {
 	PickDir(title, start string) (string, error)
 	Open(path string) error
+	Trash(paths []string) error // 丟進資源回收筒
 	Restart() error
 	Alert(title, msg string)
 	CanSelfUpdate() bool
@@ -209,6 +210,7 @@ type entry struct {
 
 func (s *Server) routes() http.Handler {
 	mux := http.NewServeMux()
+	s.fileRoutes(mux)
 
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
@@ -595,7 +597,7 @@ func main() {
 		// 固定通訊埠被其他程式占用，改用隨機埠（草稿與使用者名稱會另外記一份）
 		ln, err = net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
-			s.ui.Alert("消防審勘文件管理", "無法啟動：" + err.Error())
+			s.ui.Alert("消防審勘文件管理", "無法啟動："+err.Error())
 			return
 		}
 	}

@@ -124,7 +124,7 @@ details summary{cursor:pointer;color:var(--sub);font-size:13px}
 .kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--soft);font-size:13px}
 .updbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--warn-soft);border-bottom:1px solid var(--line);padding:8px 16px;font-size:14px}
 .updbar details{flex-basis:100%}.updbar pre{white-space:pre-wrap;margin:6px 0 0;font-family:inherit}
-/* ① 文件產出：長輩友善版（大字、大按鈕、圖示、填好打勾） */
+/* 文件產出：長輩友善版（大字、大按鈕、圖示、填好打勾） */
 .gen-main{font-size:17px}
 .gen-main h2{font-size:24px}
 .gen-main .lead{font-size:16px;color:#3d4450}
@@ -243,10 +243,31 @@ input.flash{animation:flash .6s}
 .cm-err{background:var(--err-soft);color:var(--err);border-radius:6px;padding:8px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between}
 .cm-path{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px;font-size:14px}
 .cm-path button,.cm-link{border:0;background:none;padding:2px 4px;color:#0b57d0;cursor:pointer;text-align:left}
-.cm-files{max-height:460px;overflow:auto;border-top:1px solid var(--line)}
-.cm-files button{display:flex;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 6px;cursor:pointer;text-align:left;align-items:center}
-.cm-files button:hover{background:var(--soft)}.cm-files .nm{flex:1;overflow-wrap:anywhere}
-.cm-ext{flex:none;width:44px;text-align:center;font-size:11px;font-weight:700;border-radius:4px;background:var(--soft);color:var(--sub);padding:2px 0}
+.cm-top{margin-bottom:14px}.cm-top .cm-name{font-size:19px}
+.cm-tabs{display:flex;gap:4px;margin-top:12px;border-bottom:2px solid var(--line)}
+.cm-tabs button{border:0;background:none;padding:9px 20px;cursor:pointer;font-size:16px;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px}
+.cm-tabs button:hover{color:var(--ink)}.cm-tabs button.on{color:var(--brand);font-weight:700;border-bottom-color:var(--brand)}
+main.pe-main .cm-top{flex:none;margin:0;padding:12px 16px 0;background:#fff}main.pe-main .cm-tabs{border-bottom-width:1px}
+.cm-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.cm-bar i{width:1px;height:20px;background:var(--line);margin:0 3px}
+.cm-files{height:calc(100vh - 400px);min-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px;outline:none}
+.cm-files td{vertical-align:middle}.cm-files th{position:sticky;top:0;z-index:1}.cm-files th.st{cursor:pointer;user-select:none}
+.cm-files tbody tr:hover{background:var(--soft)}.cm-files tr.on,.cm-files tbody tr.on:hover{background:#dbe9ff}.cm-files tr.cut{opacity:.5}
+.cm-files .nm{border:0;background:none;padding:0;cursor:pointer;text-align:left;color:var(--ink);overflow-wrap:anywhere}.cm-files .nm:hover{color:#0b57d0;text-decoration:underline}
+.cm-files input[type=checkbox]{width:17px;height:17px;margin:0;vertical-align:middle}
+#cmFiles.drag{outline:3px dashed var(--brand);outline-offset:-3px}#cmFiles{outline:none}
+.cm-menu{position:fixed;z-index:60;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.2);padding:5px;min-width:210px}
+.cm-menu button{display:flex;justify-content:space-between;gap:20px;width:100%;border:0;background:none;padding:7px 12px;border-radius:5px;cursor:pointer;text-align:left}
+.cm-menu button:hover:not(:disabled){background:var(--soft)}.cm-menu button:disabled{opacity:.4;cursor:default}.cm-menu small{color:var(--sub)}.cm-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.cm-pick{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:6px}.cm-pick>*{display:flex;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:nowrap}
+.cm-sets td{vertical-align:middle}
+.cm-ph{position:fixed;inset:0;z-index:45;background:rgba(20,24,30,.45);display:flex;align-items:center;justify-content:center}
+.cm-ph .box{position:relative;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35);width:min(860px,72vw);height:min(660px,76vh);display:flex;flex-direction:column}
+.cm-ph .bar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}.cm-ph .bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-ph .body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#f1f2f4;overflow:hidden}.cm-ph .body.zoom{display:block;overflow:auto}
+.cm-ph img{max-width:100%;max-height:100%;display:block}.cm-ph .body.zoom img{margin:auto}
+.cm-ph .nav{position:absolute;top:50%;margin-top:-24px;width:44px;height:48px;border:0;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font-size:28px;cursor:pointer}.cm-ph .nav.l{left:10px}.cm-ph .nav.r{right:10px}
+.cm-ext.img{background:#e3f4e6;color:var(--ok)}
+.cm-ext{display:inline-block;flex:none;min-width:50px;text-align:center;font-size:11px;font-weight:700;border-radius:4px;background:var(--soft);color:var(--sub);padding:2px 0}
 .cm-ext.dir{background:#fff1c9;color:#7a5a00}.cm-ext.pdf{background:var(--err-soft);color:var(--err)}.cm-ext.doc{background:#e3edfd;color:#0b57d0}
 .cm-todo{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:flex-start}
 .cm-todo input[type=checkbox]{width:19px;height:19px;margin:2px 0 0;accent-color:var(--ok);flex:none}
@@ -261,13 +282,13 @@ input.flash{animation:flash .6s}
 .cm-pv .bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cm-pv .bar .btn{color:var(--ink)}
 .cm-pv .body{flex:1;overflow:auto;padding:16px;color:#fff}
 .cm-pv .pg{background:#fff;margin:0 auto 14px;box-shadow:0 1px 6px rgba(0,0,0,.4)}.cm-pv .pg canvas{display:block;width:100%;height:100%}
-.cm-pv img{display:block;margin:0 auto;max-width:none}.cm-pv pre{background:#fff;color:var(--ink);padding:16px;white-space:pre-wrap;margin:0}
+.cm-pv pre{background:#fff;color:var(--ink);padding:16px;white-space:pre-wrap;margin:0}
 .cm-pv .docx-wrapper{background:none!important;padding:0!important;width:max-content;min-width:100%}
 @media (max-width:1000px){.cm-cols{grid-template-columns:1fr}}
 /* CM-CSS-END */
 /* PE-CSS-START */
 .pe-isstamp { display:inline-flex; align-items:center; gap:4px; padding:0 8px; cursor:pointer; white-space:nowrap; }
-/* ===== ④ PDF 編輯 ===== */
+/* ===== PDF 編輯 ===== */
 main.pe-main{padding:0;overflow:hidden;display:flex;flex-direction:column}
 .pe{display:flex;flex-direction:column;height:100%;min-height:0;background:#eceef2}
 .pe-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
@@ -510,7 +531,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const SETTINGS_FILE = '系統設定.json';
 const CASE_FILE = '案件資料.json';
-const APP_VERSION = '3.7';
+const APP_VERSION = '3.8';
 const TPL_DIR = 'templates';
 const BAD_CHARS = /[\\/:*?"<>|]/;
 const $ = s => document.querySelector(s);
@@ -619,6 +640,8 @@ class NDir {
 }
 class NFile {
   constructor(path) { this.path = path; this.kind = 'file'; this.name = nat.base(path); }
+  async queryPermission() { return 'granted'; }
+  async requestPermission() { return 'granted'; }
   async getFile() {
     const r = await nat.call('GET', '/api/read' + nat.q(this.path));
     const ext = (this.name.split('.').pop() || '').toLowerCase();
@@ -632,7 +655,7 @@ class NFile {
     };
   }
 }
-const PICK_TITLE = { root: '選擇「審勘文件系統」資料夾', caseOut: '選擇案件資料夾', scanSrc: '選擇放掃描檔的資料夾', scanOut: '選擇改名後要存放的資料夾', pdfOut: '選擇匯出 PDF 要存放的資料夾', caseDir: '選擇這個案件的雲端資料夾' };
+const PICK_TITLE = { root: '選擇「審勘文件系統」資料夾', caseOut: '選擇案件資料夾', cmOut: '選擇要匯出到哪個資料夾', pdfOut: '選擇匯出 PDF 要存放的資料夾', caseDir: '選擇這個案件的雲端資料夾' };
 async function nativePickDir(id) {
   try {
     const last = (nat.info && nat.info.lastDirs) || {};
@@ -1069,9 +1092,8 @@ function defaultSettings() {
 
 /* ==================== 全域狀態 ==================== */
 const S = {
-  root: null, settings: null, loadedRev: 0, tplFiles: [], tplInfo: {}, tab: 'gen',
-  cs: null,           // 目前案件
-  scan: { caseInfo: null, dir: null, files: [], assign: {}, sel: null, url: null, delSrc: false }
+  root: null, settings: null, loadedRev: 0, tplFiles: [], tplInfo: {}, tab: 'mgmt', genDir: null,
+  cs: null           // 目前案件
 };
 function blankCase() {
   return { category: '', abbr: '', docChoices: {}, cl: {}, checks: {}, pairs: {}, edits: {}, extraDocs: [], proSame: {}, values: { ...rocToday() } };
@@ -1249,8 +1271,7 @@ async function openRoot(handle, auto) {
 /* ==================== 畫面框架 ==================== */
 const TABS = [
   ['案件', [['mgmt', '案件管理'], ['track', '追蹤事項']]],
-  ['案件作業', [['gen', '① 文件產出'], ['scan', '② 掃描檔改名'], ['cases', '③ 我的案件']]],
-  ['工具', [['pdf', '④ PDF 編輯']]],
+  ['工具', [['pdf', 'PDF 編輯']]],
   ['系統設定', [['cats', '案件類別'], ['docs', '文件設定'], ['tpls', '模板與版本'], ['profiles', '常用資料'], ['fields', '欄位與勾選框']]],
   ['其他', [['help', '使用說明']]]
 ];
@@ -1258,16 +1279,18 @@ function render() {
   const nav = $('#nav'); nav.innerHTML = '';
   for (const [sec, items] of TABS) {
     nav.append(h('div', { class: 'sec' }, sec));
-    for (const [id, label] of items) nav.append(h('button', { class: S.tab === id ? 'on' : '', onclick: () => { if (id === 'mgmt') { CM.id = null; CM.fcard = null; } S.tab = id; render(); } }, label));
+    for (const [id, label] of items) nav.append(h('button', { class: (CM.id && S.tab === 'pdf' || S.tab === 'gen' ? 'mgmt' : S.tab) === id ? 'on' : '', onclick: () => { if (id === 'mgmt' || id === 'pdf') { CM.id = null; CM.fcard = null; } S.tab = id; render(); } }, label));
   }
   const main = $('#main'); const y = main.scrollTop; main.innerHTML = '';
   main.classList.toggle('pe-main', S.tab === 'pdf');
   main.classList.remove('gen-main', 'cm-main'); main.classList.toggle('fresh', S.lastTab !== S.tab); S.lastTab = S.tab;
-  ({ pdf: viewPdf, gen: viewGen, scan: viewScan, cases: viewCases, mgmt: viewMgmt, track: viewTrack, cats: viewCats, docs: viewDocs, tpls: viewTpls, profiles: viewProfiles, fields: viewFields, help: viewHelp })[S.tab](main);
+  const c = CM.id && ['mgmt', 'gen', 'pdf'].includes(S.tab) ? cmById(CM.id) : null;
+  if (c) cmCase(main, c);
+  else ({ pdf: m => cmPdfTab(m, null), gen: viewGen, mgmt: viewMgmt, track: viewTrack, cats: viewCats, docs: viewDocs, tpls: viewTpls, profiles: viewProfiles, fields: viewFields, help: viewHelp })[S.tab](main);
   main.scrollTop = y;
 }
 
-/* ==================== ① 文件產出 ==================== */
+/* ==================== 文件產出 ==================== */
 function saveDraft() { syncPros(S.cs); ls.set('draftCase', S.cs); if (S.tab === 'gen') schedulePreview(); }
 function resetChecklist(cat) { S.cs.cl = {}; for (const n of cat.needed || []) S.cs.cl[n] = '有'; }
 function normalizeCase(c) { // 舊格式轉換
@@ -1583,7 +1606,8 @@ function viewGen(main) {
   if (!catById(cs.category) && S.settings.categories[0]) selectCategory(S.settings.categories[0].id);
   const cat = catById(cs.category);
   main.classList.add('gen-main');
-  main.append(h('div', { class: 'genhead' }, h('h2', {}, '📝 文件產出'),
+  const cc = CM.id && cmCanon(cs.cmId) === CM.id;
+  main.append(h('div', { class: 'genhead' }, h('div', { class: 'row' }, h('button', { class: 'btn', id: 'genBack', onclick: () => { CM.form = false; if (!cc) { S.tab = 'mgmt'; CM.view = 'docs'; } render(); } }, '← 文件清單'), h('h2', {}, '📝 文件產出')),
     h('p', { class: 'lead' }, h('mark', { class: 'pvmiss' }, '黃色'), '＝未填　', h('span', { class: 'pvval' }, '藍字'), '＝已填')));
   const left = h('div', { class: 'genleft' }), right = h('div', { class: 'pvpane', id: 'pvpane' });
   main.append(h('div', { class: 'genwrap' }, left, right));
@@ -1592,8 +1616,8 @@ function viewGen(main) {
     h('span', { class: 'eb-i' }, '✏️'),
     h('span', {}, '正在修正：', h('b', {}, ed.abbr || '（未命名）'), h('span', { class: 'muted' }, `（${ed.folder || ''}，上次產出 ${ed.at ? rocStamp(ed.at) : ''}）`)),
     h('button', { class: 'btn small', onclick: async () => {
-      if (!await confirmBox('改為新案件', '保留目前填好的資料，但當成一個<b>新案件</b>，產出時會請你選擇新的案件資料夾。<br>原本的案件不受影響。', '改為新案件')) return;
-      endEditing(); delete S.cs.caseId; saveDraft(); render(); } }, '改為新案件（保留資料）')));
+      if (!await confirmBox('複製成新的一份', '保留目前填好的資料，另外做一份新文件。原本的不受影響。', '複製')) return;
+      endEditing(); S.genDir = null; delete S.cs.caseId; ls.set('formSig', ''); saveDraft(); render(); } }, '複製成新的一份')));
   if (!ed && S.drafting) left.append(h('div', { class: 'editbar' },
     h('span', { class: 'eb-i' }, '📌'),
     h('span', {}, '草稿：', h('b', {}, cs.abbr || cs.values['工程名稱'] || '（未命名）'), h('span', { class: 'muted' }, '（還沒產出文件）'))));
@@ -1602,10 +1626,10 @@ function viewGen(main) {
     h('div', { class: 'gencat' }, h('span', { class: 'gc-l' }, '📂 案件類別'), categoryPicker(cat)),
     h('div', { class: 'bigbtns' },
       bigBtn('💾', '存檔', '可先存草稿', saveCaseDraft, { cls: 'primary', title: '可先存草稿' }),
-      bigBtn('📚', '我的案件', '打開以前做過的案件', () => { S.tab = 'cases'; render(); }),
       bigBtn('➕', extraN ? `其他文件（${extraN}）` : '加入其他文件', '這次多產出一份資料庫裡的文件', pickExtraDocs, { id: 'btnExtraDocs' }),
-      bigBtn('📥', '從資料夾載入', '讀取案件資料夾裡的案件資料', loadOldCase),
-      bigBtn('🆕', '新案件', '清空表單，重新開始', async () => { if (await confirmBox('清空表單', '確定要清空目前填寫的資料，開始新案件嗎？' + (S.editing ? '<br>（已產出的案件不受影響，之後可從「我的案件」再打開。）' : ''))) { const c = cs.category; endEditing(); S.cs = blankCase(); if (c) selectCategory(c); saveDraft(); render(); } }, { cls: 'warnbtn' }))));
+      cc ? null : bigBtn('📥', '從資料夾載入', '讀取案件資料夾裡的案件資料', () => loadOldCase()),
+      cc ? null : bigBtn('🆕', '新文件', '清空表單，重新開始', async () => { if (await leaveForm()) { const c = cs.category; endEditing(); S.cs = blankCase(); if (c) selectCategory(c); S.genDir = null; saveDraft(); markSaved(); render(); } }, { cls: 'warnbtn' }))));
+  { const w = cmGenWhere(); if (w) left.lastChild.append(w); }
   const stepper = h('div', { class: 'stepper', id: 'stepper' });
   left.append(stepper);
   const pvSteps = [], stepInfo = [];
@@ -1682,10 +1706,10 @@ function viewGen(main) {
   const res = h('div', { id: 'checkResult', style: 'margin-top:14px' });
   const flow = h('div', { class: 'genflow' },
     h('span', {}, '📝 填好資料'), h('span', { class: 'ar' }, '➜'), h('span', {}, S.editing ? '🔄 按「重新產出」' : '🚀 按「產出文件」'), h('span', { class: 'ar' }, '➜'),
-    h('span', {}, S.editing ? '📁 存回原本的案件資料夾' : '📁 選擇案件資料夾，Word 檔存在那裡'));
+    h('span', {}, S.editing ? '📁 存回原本的案件資料夾' : NATIVE && cmById(cs.cmId) ? '📁 存到案件資料夾' : '📁 選擇案件資料夾，Word 檔存在那裡'));
   c5.append(res, flow, h('div', { class: 'genact' },
     bigBtn('🔍', '檢查資料', '看看還有哪裡沒填或填錯', () => { res.innerHTML = ''; res.append(msgList(validateCase())); }),
-    bigBtn(S.editing ? '🔄' : '🚀', S.editing ? '重新產出…' : '產出文件…', S.editing ? '舊檔移到「_舊版」' : '選好資料夾後，所有 Word 檔一次產出', generate, { cls: 'primary huge' + (ready ? ' ready' : ''), id: 'btnGen' })));
+    bigBtn(S.editing ? '🔄' : '🚀', S.editing ? '重新產出…' : '產出文件…', S.editing ? '舊檔移到「_舊版」' : '所有 Word 檔一次產出', generate, { cls: 'primary huge' + (ready ? ' ready' : ''), id: 'btnGen' })));
   addCard(c5, '全部文件', cat ? caseDocs().filter(x => x.include) : [], ready);
   for (const [i, si] of stepInfo.entries()) stepper.append(h('button', { class: 'stp' + (si.done ? ' done' : ''), title: si.done ? '填好了，點一下跳到這一步' : '點一下跳到這一步', onclick: () => { const c = $('#step-' + i); c && c.scrollIntoView({ behavior: 'smooth', block: 'start' }); setPvStep(i); } },
     h('span', { class: 'sn' }, si.done ? '✔' : String(i + 1)), h('span', { class: 'sl' }, si.title)));
@@ -1911,7 +1935,7 @@ async function generate() {
   const warns = msgs.filter(m => m.type === 'warn');
   if (warns.length && !await confirmBox('有需要注意的地方', h('div', {}, msgList(warns), h('p', {}, '仍要繼續產出嗎？')), '仍要產出')) return;
   if (S.editing) return regenerate();
-  const out = await pickDir('caseOut'); if (!out) return;
+  const out = await genOut(); if (!out) return;
   const docs = caseDocs().filter(x => x.include), cs = S.cs;
   const drafted = S.drafting;
   cs.caseId = drafted ? drafted.id : uid() + uid();
@@ -1932,24 +1956,26 @@ async function generate() {
   }
   const now = Date.now();
   const record = { app: '消防審勘文件管理', createdAt: now, savedAt: now, savedBy: userName(), categoryName: catById(cs.category)?.name, ...clone(cs), outputs, history: [] };
-  try { await writeFile(out, CASE_FILE, JSON.stringify(record, null, 2)); report.push({ type: 'info', text: `已儲存 ${CASE_FILE}（可做掃描改名）` }); } catch (e) { report.push({ type: 'err', text: '案件資料儲存失敗：' + e.message }); }
-  try { await logCase(out, record, drafted && drafted.owner); report.push({ type: 'info', text: '已記入「我的案件」，之後發現資料填錯可以直接打開修正' }); } catch (e) { report.push({ type: 'warn', text: '記入「我的案件」失敗：' + e.message }); }
+  try { await writeFile(out, CASE_FILE, JSON.stringify(record, null, 2)); report.push({ type: 'info', text: `已儲存 ${CASE_FILE}` }); } catch (e) { report.push({ type: 'err', text: '案件資料儲存失敗：' + e.message }); }
+  try { await logCase(out, record, drafted && drafted.owner); report.push({ type: 'info', text: '已記入文件清單，資料填錯可以再打開修正' }); } catch (e) { report.push({ type: 'warn', text: '記入文件清單失敗：' + e.message }); }
   startEditing(record, out, userName());
-  saveDraft(); render();
+  saveDraft(); markSaved(); render();
   const go = await modal('產出結果', h('div', {}, h('p', {}, `存放位置：${out.name}`), msgList(report)),
     [{ label: '關閉', value: false }, ...(NATIVE ? [{ label: '開啟資料夾', value: 'open', primary: true }] : [])]);
   if (go === 'open') nativeOpenFolder(out);
 }
 
-async function loadOldCase() {
-  const dir = await pickDir('caseOut'); if (!dir) return;
+async function loadOldCase(dir) {
+  if (!await leaveForm()) return;
+  dir = dir || await pickDir('caseOut'); if (!dir) return;
   if (!await fileExists(dir, CASE_FILE)) { await modal('找不到案件資料', `「${esc(dir.name)}」裡沒有 ${CASE_FILE}。<br>只有用本軟體產出過文件的資料夾才能載入。`); return; }
   try {
     const rec = JSON.parse(await (await readFile(dir, CASE_FILE)).text());
     if (!rec.caseId) rec.caseId = uid() + uid();   // 舊版產出的案件沒有編號
     await applyRecord(rec);
     startEditing(rec, dir, await findCaseOwner(rec.caseId) || rec.savedBy || userName());
-    saveDraft(); S.tab = 'gen'; render(); toast(`已打開案件：${rec.abbr}，改好後按「重新產出」`, 4000);
+    if (CM.id) { S.cs.cmId = CM.id; const e = { id: rec.caseId, record: rec }; if (cmMe() && cmSetCase(e) !== CM.id) cmPut({ ['doc|' + rec.caseId]: { c: CM.id } }).catch(() => {}); }
+    saveDraft(); markSaved(); CM.form = true; S.tab = 'gen'; render(); toast(`已打開：${rec.abbr}，改好後按「重新產出」`, 4000);
   } catch (e) { toast('讀取失敗：' + e.message); }
 }
 
@@ -1959,7 +1985,7 @@ async function loadOldCase() {
    推進關卡、卡關原因：在 案件管理\回傳 放一個小檔，會計系統每 5 分鐘讀一次，結果寫在清單的 results
    負責人、雲端資料夾、筆記、追蹤事項：案件管理\紀錄\使用者-電腦.json，每個人只寫自己的檔，讀的時候合併（同一項取最後改的），不會互相覆蓋 */
 const CM_DIR = '案件管理', CM_LIST = '案件清單.json', CM_IN = '回傳', CM_LOG = '紀錄';
-const CM = { list: null, err: '', recs: {}, files: {}, reqs: [], loadedAt: 0, busy: null, id: null, view: ls.get('cmView', 'mine'), st: 'on', q: '', who: '', tv: 'mine', tdone: false, dir: null, draft: {}, moreDone: false };
+const CM = { list: null, err: '', recs: {}, files: {}, reqs: [], loadedAt: 0, busy: null, id: null, sec: 'info', form: false, logs: null, F: null, clip: null, view: ls.get('cmView', 'mine'), st: 'on', q: '', who: '', tv: 'mine', tdone: false, dir: null, draft: {}, moreDone: false };
 const cmDev = () => { let d = ls.get('cmDev', ''); if (!d) { d = uid() + uid(); ls.set('cmDev', d); } return d; };
 const cmMe = () => userName() === '未署名' ? '' : userName();
 const cmToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
@@ -2043,10 +2069,11 @@ function cmCases() {
 const cmIsMine = c => !!cmMe() && (c.lead === cmMe() || c.help.includes(cmMe()));
 const cmIdleTag = c => c.idle >= 14 ? h('span', { class: 'tag ' + (c.idle >= 30 ? 'err' : 'warn') }, `${c.idle} 天沒動`) : null;
 
-function cmDraw() { if (S.tab === 'mgmt' || S.tab === 'track') render(); }
+function cmDraw() { if (S.tab === 'track' || S.tab === 'mgmt' && !(CM.id && CM.sec === 'files' && CM.fcard)) render(); }
+const cmViewSeg = () => cmSeg([['mine', '我負責的'], ['all', '全部'], ['none', '未分配'], ['docs', '未連案件的文件']], CM.view, v => { CM.view = v; ls.set('cmView', v); render(); });
 async function cmRefresh() { if (CM.fcard && !CM.dir) CM.fcard = null; await cmLoad(); cmDraw(); }
 setInterval(() => {   // 每分鐘看一次有沒有新的；正在打字或開著視窗時不打擾
-  if ((S.tab !== 'mgmt' && S.tab !== 'track') || document.hidden || document.querySelector('.overlay,.cm-pv') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
+  if ((S.tab !== 'mgmt' && S.tab !== 'track') || document.hidden || document.querySelector('.overlay,.cm-pv,.cm-ph,.cm-menu') || (S.tab === 'mgmt' && CM.id && CM.sec === 'files') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
   cmRefresh();
 }, 60000);
 function cmReady(main, title) {   // 回傳 true＝資料可以用了
@@ -2066,9 +2093,9 @@ const cmSeg = (items, cur, fn) => h('div', { class: 'cm-seg' }, items.map(([id, 
 
 /* ---------- 案件清單 ---------- */
 function viewMgmt(main) {
-  const cases = CM.list ? cmCases() : [], cur = CM.id && cases.find(c => c.id === CM.id);
-  if (cur) return cmDetail(main, cur);
-  if (!cmReady(main, '案件管理')) return;
+  const cases = CM.list ? cmCases() : [], ready = cmReady(main, '案件管理');
+  if (CM.view === 'docs') return cmLoose(main);
+  if (!ready) { main.append(cmViewSeg()); return; }
   const open = {}; cmItems('todo').forEach(t => { if (!t.done) (open[t.c] = open[t.c] || []).push(t); });
   const tb = h('tbody'), info = h('p', { class: 'muted', style: 'margin:0 0 8px' });
   const draw = () => {
@@ -2083,7 +2110,7 @@ function viewMgmt(main) {
       CM.view === 'mine' && !k ? h('span', {}, '目前沒有你負責的案件　', h('button', { class: 'btn small', onclick: () => setView('all') }, '看全部案件')) : '沒有符合的案件')));
     for (const c of rows) {
       const td = open[c.id] || [], late = td.filter(t => t.due && t.due < cmToday()).length;
-      tb.append(h('tr', { 'data-case': c.id, onclick: () => { CM.id = c.id; CM.dir = null; CM.moreDone = false; render(); main.scrollTop = 0; } },
+      tb.append(h('tr', { 'data-case': c.id, onclick: () => cmOpen(c.id) },
         h('td', {}, h('b', {}, c.name), h('div', { class: 'muted' }, [c.id, c.owner].filter(Boolean).join('・'))),
         h('td', {}, h('span', { class: 'tag' + (c.closed ? ' ok' : '') }, c.stName), c.wait ? h('span', { class: 'tag warn' }, '同步中') : null, c.block ? h('div', { style: 'color:var(--warn);font-size:13px' }, '卡關：' + c.block) : null),
         h('td', {}, c.lead || h('span', { class: 'muted' }, '未分配'), c.help.length ? h('div', { class: 'muted' }, '協辦 ' + c.help.join('、')) : null),
@@ -2095,7 +2122,7 @@ function viewMgmt(main) {
   const q = h('input', { type: 'text', id: 'cmQ', placeholder: '搜尋案件、案號、業主、地點…', style: 'flex:1;min-width:200px', value: CM.q, oninput: e => { CM.q = e.target.value; draw(); } });
   const sel = (id, items, cur2, fn) => { const s = h('select', { id, onchange: e => { fn(e.target.value); draw(); } }, items.map(([v, t]) => h('option', { value: v }, t))); s.value = cur2; return s; };
   main.append(h('div', { class: 'card' },
-    h('div', { class: 'row', style: 'margin-bottom:12px' }, cmSeg([['mine', '我負責的'], ['all', '全部'], ['none', '未分配']], CM.view, setView),
+    h('div', { class: 'row', style: 'margin-bottom:12px' }, cmViewSeg(),
       sel('cmSt', [['on', '進行中'], ['block', '卡關'], ['done', '已結案'], ['stop', '已中止']], CM.st, v => { CM.st = v; }),
       CM.view === 'all' ? sel('cmWho', [['', '所有負責人'], ...cmPeople().map(n => [n, n])], CM.who, v => { CM.who = v; }) : null, q),
     info, h('div', { style: 'overflow-x:auto' }, h('table', { class: 'cm-list' }, h('thead', {}, h('tr', {}, ['案件', '目前關卡', '負責人', '追蹤事項', ''].map(t => h('th', {}, t)))), tb))));
@@ -2103,18 +2130,38 @@ function viewMgmt(main) {
   draw();
 }
 
-/* ---------- 一個案件 ---------- */
+/* ---------- 一個案件：總覽、檔案、文件產出、PDF 編輯 ---------- */
+function cmOpen(id, sec = 'info') { CM.id = id; CM.dir = null; CM.fcard = null; CM.moreDone = false; CM.form = false; cmGo(sec); $('#main').scrollTop = 0; }
+function cmGo(sec) {
+  if (sec === 'files' && CM.F) CM.F.reload();
+  CM.sec = sec; S.tab = sec === 'gen' || sec === 'pdf' ? sec : 'mgmt'; render();
+}
+const cmSecNow = () => S.tab === 'gen' || S.tab === 'pdf' ? S.tab : CM.sec === 'files' ? 'files' : 'info';
+function cmTop(main, c) {
+  const sec = cmSecNow();
+  main.append(h('div', { class: 'cm-top' },
+    h('div', { class: 'row' },
+      h('button', { class: 'btn', id: 'cmBack', onclick: () => { CM.id = null; S.tab = 'mgmt'; render(); } }, '← 案件清單'),
+      h('div', { style: 'flex:1;min-width:200px' }, h('b', { class: 'cm-name' }, c.name), h('span', { class: 'muted' }, '　' + [c.id, c.owner].filter(Boolean).join('・'))),
+      h('span', { class: 'tag' + (c.closed ? ' ok' : '') }, c.stName)),
+    h('div', { class: 'cm-tabs' }, [['info', '總覽'], ['files', '檔案'], ['gen', '文件產出'], ['pdf', 'PDF 編輯']].map(([id, t]) =>
+      h('button', { class: id === sec ? 'on' : '', 'data-sec': id, onclick: () => { if (id === 'gen') CM.form = false; cmGo(id); } }, t)))));
+}
+function cmCase(main, c) {
+  main.classList.add('cm-main'); cmTop(main, c);
+  if (S.tab === 'gen') { if (CM.form && cmCanon(S.cs.cmId) === c.id) viewGen(main); else cmSets(main, c); }
+  else if (S.tab === 'pdf') cmPdfTab(main, c);
+  else if (CM.sec === 'files') {
+    if (!CM.fcard || CM.fcard.id !== c.id) { CM.F = null; CM.fcard = { id: c.id, el: h('div', { class: 'card', id: 'cmFiles', tabindex: -1 }) }; cmFiles(CM.fcard.el, c); }
+    main.append(CM.fcard.el);
+  } else cmDetail(main, c);
+}
 function cmDetail(main, c) {
-  cmReady(main, '案件管理');
+  if (Date.now() - CM.loadedAt > 60000 && !CM.busy) cmLoad().then(cmDraw);
   const fail = CM.reqs.filter(q => q.caseId === c.id && q.res && !q.res.ok && q.dev === cmDev());
   const next = c.stages[c.i + 1], prev = c.stages[c.i - 1], can = !c.wait && !c.stopped;
-  main.append(h('div', { class: 'row', style: 'margin-bottom:12px' },
-    h('button', { class: 'btn', id: 'cmBack', onclick: () => { CM.id = null; render(); } }, '← 回清單'),
-    h('div', { style: 'flex:1;min-width:220px' }, h('b', { style: 'font-size:19px' }, c.name), h('div', { class: 'muted' }, [c.id, c.owner, c.type, c.scope.join('＋')].filter(Boolean).join('・'))),
-    h('div', {}, h('span', { class: 'muted' }, '主辦 '), h('b', {}, c.lead || '未分配'), c.help.length ? h('span', { class: 'muted' }, '　協辦 ' + c.help.join('、')) : null),
-    h('button', { class: 'btn' + (c.lead ? '' : ' primary'), id: 'cmAssign', onclick: () => cmAssign(c) }, '分配負責人')));
   const stage = h('div', { class: 'card', id: 'cmStage' },
-    h('h3', {}, h('span', {}, '進度'), h('span', {}, c.stopped ? h('span', { class: 'tag err' }, '已中止') : null, c.wait ? h('span', { class: 'tag warn' }, '同步中，約 5 分鐘生效') : null, cmIdleTag(c))),
+    h('h3', {}, h('span', {}, '進度'), h('span', {}, c.stopped ? h('span', { class: 'tag err' }, '已中止') : null, c.wait ? h('span', { class: 'tag warn' }, '同步中，約 5 分鐘生效') : null, cmIdleTag(c), ' ', h('button', { class: 'btn small', id: 'cmReload', onclick: cmRefresh }, '重新整理'))),
     fail.map(q => h('div', { class: 'cm-err' }, h('span', {}, (q.op === 'stage' ? '關卡沒有改成功：' : '卡關原因沒有改成功：') + q.res.msg), h('button', { class: 'btn small', onclick: () => cmDropReq(q) }, '知道了'))),
     h('div', { class: 'cm-stages' }, c.stages.map((s, i) => h('span', { class: i < c.i ? 'past' : i === c.i ? 'now' : '' }, s.name))),
     c.block ? h('div', { class: 'cm-block' }, '卡關：' + c.block) : null,
@@ -2122,12 +2169,156 @@ function cmDetail(main, c) {
       next ? h('button', { class: 'btn primary', id: 'cmNext', onclick: () => cmStage(c, next) }, `推進到「${next.name}」`) : null,
       prev && prev.n !== 0 ? h('button', { class: 'btn', id: 'cmPrev', onclick: () => cmStage(c, prev) }, `退回「${prev.name}」`) : null,
       c.closed ? null : h('button', { class: 'btn', id: 'cmBlock', onclick: () => cmBlock(c) }, c.block ? '修改卡關原因' : '標記卡關')) : null);
-  // 同一個案件重畫時沿用檔案清單，不重新讀取
-  if (!CM.fcard || CM.fcard.id !== c.id) { CM.fcard = { id: c.id, el: h('div', { class: 'card', id: 'cmFiles' }) }; cmFiles(CM.fcard.el, c); }
-  const files = CM.fcard.el;
-  const info = h('div', { class: 'card' }, h('h3', {}, '案件資料'), h('dl', { class: 'cm-info' },
-    [['業主', c.owner], ['聯絡人', c.contact], ['電話', c.phone], ['Email', c.email], ['工程地點', c.site], ['建案日期', cmRoc(c.created)]].filter(x => x[1]).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
-  main.append(h('div', { class: 'cm-cols' }, h('div', {}, stage, files), h('div', {}, cmTrackCard(c), info)));
+  const info = h('div', { class: 'card' }, h('h3', {}, '案件資料', h('button', { class: 'btn small' + (c.lead ? '' : ' primary'), id: 'cmAssign', onclick: () => cmAssign(c) }, '分配負責人')), h('dl', { class: 'cm-info' },
+    [['主辦', c.lead || '未分配'], ['協辦', c.help.join('、')], ['類型', [c.type, c.scope.join('＋')].filter(Boolean).join('・')], ['業主', c.owner], ['聯絡人', c.contact], ['電話', c.phone], ['Email', c.email], ['工程地點', c.site], ['建案日期', cmRoc(c.created)]].filter(x => x[1]).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
+  main.append(h('div', { class: 'cm-cols' }, h('div', {}, stage, info), h('div', {}, cmTrackCard(c))));
+}
+
+/* ---------- 文件產出：每個案件可以有多份（圖審、竣工…） ----------
+   屬於哪個案件：另外指定過的看 紀錄 裡的 doc|編號，否則看文件資料自己的 cmId */
+function cmSetCase(e) {
+  const r = CM.recs['doc|' + e.id], id = r ? (r.v || {}).c : (e.record || {}).cmId || (e.draft || {}).cmId;
+  return id ? cmCanon(id) : '';
+}
+const cmById = id => id ? cmCases().find(c => c.id === cmCanon(id)) || null : null;
+const cmSetName = e => [e.categoryName, e.abbr || e.title].filter(Boolean).join('・') || '（未命名）';
+function cmSetTable(box, filter, o = {}) {
+  const draw = list => {
+    const rows = list.filter(filter); box.innerHTML = '';
+    if (!rows.length) { box.append(h('p', { class: 'muted', style: 'padding:14px 0' }, o.empty || '還沒有文件')); return; }
+    box.append(h('table', { class: 'cm-sets' }, h('thead', {}, h('tr', {}, ['文件', '狀態', '資料夾', '最後修改', ''].map(t => h('th', {}, t)))), h('tbody', {}, rows.map(e => {
+      const cur = S.cs.caseId === e.id && (S.editing || S.drafting), un = e.status !== 'draft' && e.draft && e.draftAt > (e.updatedAt || 0);
+      return h('tr', { 'data-set': e.id },
+        h('td', {}, h('b', {}, cmSetName(e)), e.title && e.title !== e.abbr ? h('div', { class: 'muted' }, e.title) : null),
+        h('td', {}, e.status === 'draft' ? h('span', { class: 'tag' }, '草稿') : h('span', { class: 'tag ok' }, '已產出'), un ? h('span', { class: 'tag warn' }, '有修改還沒重新產出') : null),
+        h('td', { class: 'muted', title: e.path || '' }, e.folder || '—'),
+        h('td', { class: 'muted' }, rocStamp(Math.max(e.draftAt || 0, e.updatedAt || 0)), h('div', {}, e.draftBy || e.by || e.owner || '')),
+        h('td', { style: 'white-space:nowrap;text-align:right' },
+          h('button', { class: 'btn small primary', onclick: () => openLoggedCase(e) }, cur || e.status === 'draft' ? '繼續填寫' : '打開修正'), ' ',
+          h('button', { class: 'btn small', onclick: () => cmLinkSet(e) }, cmSetCase(e) ? '改連案件' : '連到案件'),
+          e.status === 'draft' ? [' ', h('button', { class: 'btn small danger', onclick: () => deleteDraft(e) }, '刪除')] : null));
+    }))));
+  };
+  if (CM.logs) draw(CM.logs); else box.append(h('p', { class: 'muted' }, '讀取中…'));
+  return loadLogs(true).then(l => { CM.logs = l; if (box.isConnected) draw(l); return l; }).catch(e => { box.innerHTML = ''; box.append(h('p', { class: 'muted' }, '讀取失敗：' + e.message)); });
+}
+function cmFormNow(id) {   // 表單上有還沒存檔的內容：顯示一列，點了接著填
+  if (!formDirty() || (id ? cmCanon(S.cs.cmId) !== id : cmById(S.cs.cmId))) return null;
+  return h('div', { class: 'cm-block row' }, h('span', { style: 'flex:1' }, '還沒存檔：', h('b', {}, S.cs.abbr || S.cs.values['工程名稱'] || '（未命名）')),
+    h('button', { class: 'btn small primary', id: 'cmResume', onclick: () => { CM.form = true; S.tab = 'gen'; render(); } }, '繼續填寫'));
+}
+function cmSets(main, c) {
+  const box = h('div', { style: 'overflow-x:auto' });
+  main.append(h('div', { class: 'card', id: 'cmSets' }, h('h3', { style: 'justify-content:space-between' }, h('span', {}, '這個案件的文件'),
+    h('button', { class: 'btn primary', id: 'cmNewSet', onclick: () => cmNewSet(c) }, '＋ 新文件')), cmFormNow(c.id), box));
+  cmSetTable(box, e => cmSetCase(e) === c.id, { empty: '還沒有文件，按「＋ 新文件」開始' });
+}
+// 不屬於任何案件（或案件已不在清單上）的文件
+function cmLoose(main) {
+  const box = h('div', { style: 'overflow-x:auto' }), all = h('input', { type: 'checkbox', checked: !!CM.looseAll, onchange: e => { CM.looseAll = e.target.checked; draw(); } });
+  const q = h('input', { type: 'text', id: 'cmLooseQ', placeholder: '搜尋工程名稱、縮寫、資料夾…', style: 'flex:1;min-width:200px', oninput: () => draw() });
+  const ids = new Set(cmCases().map(c => c.id));
+  const draw = () => { const k = q.value.trim().toLowerCase(); return cmSetTable(box, e => !ids.has(cmSetCase(e)) && (CM.looseAll || !cmMe() || e.owner === cmMe()) && (!k || [e.title, e.abbr, e.folder, e.categoryName, e.owner].some(x => String(x || '').toLowerCase().includes(k))), { empty: '沒有未連案件的文件' }); };
+  main.append(h('div', { class: 'card', id: 'cmLoose' }, h('div', { class: 'row', style: 'margin-bottom:12px' }, cmViewSeg(), h('label', { class: 'row', style: 'gap:6px' }, all, '顯示所有人的'), q,
+    h('button', { class: 'btn', onclick: () => loadOldCase() }, '從資料夾載入'), h('button', { class: 'btn primary', id: 'cmNewLoose', onclick: () => cmNewSet(null) }, '＋ 新文件')), cmFormNow(''), box));
+  draw();
+}
+async function cmNewSet(c) {
+  if (!await leaveForm()) return;
+  const cats = S.settings.categories, prev = c ? (await loadLogs(true).catch(() => [])).filter(e => cmSetCase(e) === c.id) : [];
+  const cat = h('select', { id: 'cmSetCat' }, cats.map(x => h('option', { value: x.id }, x.name)));
+  const from = h('select', { id: 'cmSetFrom' }, h('option', { value: '' }, '案件基本資料'), prev.map(e => h('option', { value: e.id }, '沿用「' + cmSetName(e) + '」')));
+  if (prev.length) from.value = prev[0].id;
+  if (!await modal('新文件', h('div', { class: 'grid' }, h('label', { class: 'f' }, '案件類別', cat), prev.length ? h('label', { class: 'f' }, '帶入資料', from) : null),
+    [{ label: '取消', value: false }, { label: '開始填寫', value: true, primary: true }])) return;
+  const src = prev.find(e => e.id === from.value), day = rocToday();
+  endEditing(); S.genDir = null; S.cs = blankCase();
+  if (src) {
+    await applyRecord(src.record && !(src.draft && src.draftAt > (src.updatedAt || 0)) ? src.record : src.draft);
+    if (S.cs.category !== cat.value) switchCategory(cat.value);
+    delete S.cs.caseId; S.cs.edits = {}; Object.assign(S.cs.values, day);
+  } else {
+    selectCategory(cat.value, true);
+    if (c) for (const [k, v] of [['工程名稱', c.name], ['建築地址', c.site], ['管理權人機構', c.owner]]) if (v && S.settings.fields.some(f => f.name === k)) S.cs.values[k] = v;
+  }
+  if (c) S.cs.cmId = c.id; else delete S.cs.cmId;
+  saveDraft(); markSaved(); CM.form = true; S.tab = 'gen'; render(); $('#main').scrollTop = 0;
+}
+async function cmLinkSet(e) {
+  if (!cmMe()) { toast('請先在右上角填名字'); return; }
+  const cur = cmSetCase(e), all = cmCases(), key = x => String(x || '').replace(/\s/g, '');
+  const hit = c => [e.title, e.abbr].some(t => key(t) && (key(c.name).includes(key(t)) || key(t).includes(key(c.name))));
+  const box = h('div', { class: 'cm-pick' }); let pick = cur || (all.find(hit) || {}).id || '';
+  const q = h('input', { type: 'text', placeholder: '搜尋案件…', style: 'width:100%;margin-bottom:8px', oninput: () => draw() });
+  const draw = () => {
+    const k = q.value.trim().toLowerCase(); box.innerHTML = '';
+    const rows = all.filter(c => !k || [c.id, c.name, c.owner].some(x => String(x || '').toLowerCase().includes(k))).sort((a, b) => (b.id === pick) - (a.id === pick) || hit(b) - hit(a) || (a.id < b.id ? 1 : -1));
+    box.append(...[...(cur ? [{ id: '', name: '不屬於任何案件' }] : []), ...rows].map(c => h('label', {}, h('input', { type: 'radio', name: 'cmPick', value: c.id, checked: c.id === pick, onchange: () => { pick = c.id; } }), h('span', {}, c.name, h('span', { class: 'muted' }, '　' + [c.id, c.owner].filter(Boolean).join('・'))))));
+  };
+  draw();
+  if (!await modal('「' + cmSetName(e) + '」屬於哪個案件', h('div', {}, q, box), [{ label: '取消', value: false }, { label: '確定', value: true, primary: true }])) return;
+  if (!pick && !cur) return;
+  if (await cmSave({ ['doc|' + e.id]: { c: pick } }, pick ? '已連到案件' : '已取消連結') && S.cs.caseId === e.id) { const d = formDirty(); S.cs.cmId = pick; saveDraft(); if (!d) markSaved(); }
+  render();
+}
+/* 產出位置：案件資料夾；裡面已經有別份文件時，放到以類別命名的子資料夾，才不會互相蓋掉 */
+async function cmGenDir(c) {
+  if (S.genDir) return S.genDir;
+  const root = await cmFindDir(c); if (!root) return null;
+  const mine = async p => { const r = await readJson(new NDir(p), CASE_FILE); return !r || (S.cs.caseId && r.caseId === S.cs.caseId); };
+  if (await mine(root)) return root;
+  const base = ((catById(S.cs.category) || {}).name || '文件').replace(/[\\/:*?"<>|]/g, '_').trim();
+  for (let i = 1; i < 50; i++) { const p = nat.join(root, i > 1 ? `${base} (${i})` : base); if (await mine(p)) return p; }
+  return root;
+}
+async function genOut() {
+  const c = NATIVE && cmById(S.cs.cmId), p = c && await cmGenDir(c);
+  if (!p) return pickDir('caseOut');
+  await nat.call('POST', '/api/mkdir' + nat.q(p)); return new NDir(p);
+}
+function cmGenWhere() {
+  const c = NATIVE && !S.editing && cmById(S.cs.cmId); if (!c) return null;
+  const t = h('b', {}, '…'), show = () => cmGenDir(c).then(p => { t.textContent = p ? p.split(/[\\/]/).slice(-2).join(' › ') : '產出時再選'; t.title = p || ''; }).catch(() => { t.textContent = '產出時再選'; });
+  show();
+  return h('div', { class: 'row', id: 'cmWhere', style: 'margin-top:12px' }, h('span', {}, '📁 存到：'), t, h('button', { class: 'btn small', onclick: async () => { const d = await pickDir('caseOut'); if (d) { S.genDir = d.path; show(); } } }, '更改'));
+}
+
+/* ---------- PDF 編輯：內容屬於哪個案件（PE.cm），匯出預設放哪裡（PE.home） ---------- */
+function cmPdfTab(main, c) {
+  const id = c ? c.id : '';
+  if (!PE.pages.length) {
+    if (PE.cm !== id) { PE.home = null; PE.cm = id; }
+    if (c && NATIVE && !PE.home) cmFindDir(c).then(d => { if (d && PE.cm === id && !PE.home) PE.home = d; }).catch(() => {});
+  } else if ((PE.cm || '') !== id) {
+    const o = PE.cm && cmById(PE.cm);
+    main.append(h('div', { style: 'padding:20px 26px' }, h('div', { class: 'card', id: 'cmPdfBusy' }, h('p', { style: 'margin-top:0' }, 'PDF 編輯裡還開著', PE.cm ? h('b', {}, `「${o ? o.name : PE.cm}」`) : '不屬於案件', '的內容：', h('b', {}, PE.name || '未命名')),
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { if (o) cmOpen(o.id, 'pdf'); else { CM.id = null; if (PE.cm) PE.cm = ''; render(); } } }, '回到那份內容'),
+        h('button', { class: 'btn', id: 'cmPdfClose', onclick: async () => { if (PE.dirty && !await confirmBox('關閉內容', '還沒存檔的修改會不見，確定關閉？', '關閉')) return; peClearAll(); render(); } }, '關閉它')))));
+    return;
+  }
+  viewPdf(main);
+}
+async function cmPdfEdit(paths) {
+  const id = CM.id, rec = paths.find(p => /\.pdfedit$/i.test(p));
+  if (PE.pages.length) {
+    const same = (PE.cm || '') === (id || '') && !rec;
+    const v = await modal('PDF 編輯已有內容', h('div', {}, '目前開著：', h('b', {}, PE.name || '未命名'), PE.dirty ? h('span', { class: 'tag warn' }, '還沒存檔') : null),
+      [{ label: '取消', value: false }, { label: PE.dirty ? '不存檔，換成這個' : '換成這個', value: 'new', primary: !same }, ...(same ? [{ label: '接在後面', value: 'add', primary: true }] : [])]);
+    if (!v) return;
+    if (v === 'new') peClearAll();
+  }
+  const home = paths[0].slice(0, paths[0].length - nat.base(paths[0]).length).replace(/[\\/]+$/, '');
+  const claim = () => { PE.cm = id || ''; if (rec || !PE.home || !PE.pages.length) PE.home = /^[A-Za-z]:$/.test(home) ? home + '\\' : home; };
+  claim(); S.tab = 'pdf'; render();
+  try {
+    if (rec) { const fh = new NFile(rec); await peOpenRecord(await fh.getFile(), fh); claim(); PE.home = home; }
+    else { peBusy('讀取 PDF…'); const fs = []; for (const p of paths) fs.push(await new NFile(p).getFile()); peBusy(); await peAddFiles(fs); }
+  } catch (e) { peBusy(); toast('無法開啟：' + e.message, 4000); }
+}
+function peHomeRow() {
+  if (!NATIVE || !PE.home) return null;
+  const t = h('span', { title: PE.home }, PE.home.split(/[\\/]/).slice(-2).join(' › '));
+  return h('div', { class: 'pe-fn', id: 'peHome' }, h('b', {}, '存到'), t, h('button', { class: 'btn small', onclick: async () => { const d = await pickDir('pdfOut'); if (d) { PE.home = d.path; t.textContent = d.path.split(/[\\/]/).slice(-2).join(' › '); t.title = d.path; } } }, '更改'));
 }
 async function cmAssign(c) {
   if (!cmMe()) { toast('請先在右上角填名字'); return; }
@@ -2177,7 +2368,7 @@ function cmTodoRow(t, cases) {
   return h('div', { class: 'cm-todo' + (t.done ? ' done' : ''), 'data-todo': t.key },
     h('input', { type: 'checkbox', title: '完成', checked: t.done, onchange: e => save({ done: e.target.checked, doneBy: e.target.checked ? cmMe() : '', doneAt: e.target.checked ? Date.now() : 0 }) }),
     h('div', { class: 'tx' }, h('div', {}, t.t),
-      cases ? h('button', { class: 'cm-link', onclick: () => { if (!c) return; CM.id = c.id; CM.dir = null; S.tab = 'mgmt'; render(); } }, c ? c.name : t.c + '（清單上沒有這個案件）') : null,
+      cases ? h('button', { class: 'cm-link', onclick: () => { if (c) cmOpen(c.id); } }, c ? c.name : t.c + '（清單上沒有這個案件）') : null,
       h('div', { class: 'muted' }, [t.who || '未指定', t.due ? '到期 ' + cmRoc(t.due) : '', t.done ? `${t.doneBy || ''} 完成於 ${rocStamp(t.doneAt)}` : `${t.by} 新增`].filter(Boolean).join('・'), late ? h('span', { class: 'tag err', style: 'margin-left:6px' }, '過期') : null)),
     h('button', { class: 'btn small', onclick: () => cmTodoEdit(t, save) }, '修改'));
 }
@@ -2247,13 +2438,40 @@ async function cmFindDir(c) {
 async function cmPickDir(c, lost) {
   if (!cmMe()) { toast('請先在右上角填名字'); return; }
   const d = await pickDir('caseDir'); if (!d) return;
-  CM.dir = null; CM.fcard = null;
+  CM.dir = null; CM.fcard = null; CM.F = null;
   if (lost) { ls.set('cmDir_' + c.id, d.path); render(); toast('已設定（只影響這台電腦）'); }
   else { ls.set('cmDir_' + c.id, ''); await cmSave({ ['dir|' + c.id]: { abs: d.path, root: S.root.path } }, '已連接，同事也看得到'); }
 }
-const CM_PV = /\.(pdf|png|jpe?g|gif|webp|bmp|docx|txt)$/i, CM_RUN = /\.(exe|bat|cmd|com|ps1|vbs|js|jse|wsf|msi|scr|lnk|hta|reg)$/i;
+/* ---------- 案件檔案（操作方式同檔案總管） ----------
+   點名稱＝打開；點列的其他地方或勾選框＝選取，可搭配 Ctrl、Shift */
+const CM_PV = /\.(pdf|png|jpe?g|gif|webp|bmp|docx|txt)$/i, CM_IMG = /\.(png|jpe?g|gif|webp|bmp)$/i, CM_RUN = /\.(exe|bat|cmd|com|ps1|vbs|js|jse|wsf|msi|scr|lnk|hta|reg)$/i;
+const cmFx = (op, o) => nat.json('POST', '/api/fs', { op, ...o });
+const cmParent = p => p.slice(0, p.length - nat.base(p).length).replace(/(.)[\\/]+$/, '$1');
+const cmSize = n => n < 1024 ? n + ' B' : n < 1e6 ? Math.round(n / 1024) + ' KB' : (n / 1e6).toFixed(1) + ' MB';
+const cmExt = n => (n.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
+const cmSafe = n => String(n || '').trim().replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/[. ]+$/, '');
+function cmMenu(x, y, items) {
+  cmMenuOff();
+  const m = h('div', { class: 'cm-menu' }, items.filter(Boolean).map(i => i === '-' ? h('hr') : h('button', { disabled: i.off, onclick: () => { cmMenuOff(); i.fn(); } }, h('span', {}, i.t), i.k ? h('small', {}, i.k) : null)));
+  document.body.append(m);
+  m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 6)) + 'px'; m.style.top = Math.max(4, Math.min(y, innerHeight - m.offsetHeight - 6)) + 'px';
+}
+function cmMenuOff() { document.querySelectorAll('.cm-menu').forEach(m => m.remove()); }
+document.addEventListener('mousedown', e => { if (!e.target.closest('.cm-menu')) cmMenuOff(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cmMenuOff(); }, true);
+window.addEventListener('focus', () => { if (S.tab === 'mgmt' && CM.id && CM.sec === 'files' && CM.F && !document.querySelector('.overlay,.cm-pv,.cm-ph')) CM.F.reload(); });
+for (const t of ['dragover', 'drop']) window.addEventListener(t, e => { if (S.tab !== 'pdf' && !e.defaultPrevented) e.preventDefault(); });   // 放錯地方時，不要讓畫面跳去開那個檔案
+const cmAskSame = names => modal('已經有同名的檔案', h('div', {}, msgList(names.slice(0, 8).map(t => ({ type: 'warn', text: t }))), names.length > 8 ? `…共 ${names.length} 個` : null),
+  [{ label: '取消', value: '' }, { label: '兩個都保留', value: 'keep' }, { label: '取代', value: 'replace', primary: true }]);
+async function cmAskName(title, val, ok, stem) {
+  const inp = h('input', { type: 'text', id: 'cmName', value: val, style: 'width:100%', spellcheck: 'false' });
+  const pr = modal(title, inp, [{ label: '取消', value: false }, { label: ok, value: true, primary: true }]);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) inp.closest('.modal').querySelector('.ft .primary').click(); });
+  setTimeout(() => { inp.focus(); inp.setSelectionRange(0, stem && val.lastIndexOf('.') > 0 ? val.lastIndexOf('.') : val.length); }, 20);
+  return await pr ? inp.value.trim() : '';
+}
 async function cmFiles(card, c) {
-  const head = (...b) => { card.innerHTML = ''; card.append(h('h3', {}, h('span', {}, '案件檔案'), h('span', { class: 'row' }, b))); };
+  const head = (...b) => { card.innerHTML = ''; card.append(h('h3', { style: 'justify-content:space-between' }, h('span', {}, '案件檔案'), h('span', { class: 'row' }, b))); };
   if (!NATIVE) { head(); card.append(h('p', { class: 'muted' }, '請用桌面程式開啟，才能看案件檔案')); return; }
   head(); card.append(h('p', { class: 'muted' }, '讀取中…'));
   const root = await cmFindDir(c);
@@ -2262,29 +2480,224 @@ async function cmFiles(card, c) {
       h('button', { class: 'btn primary', id: 'cmLink', onclick: () => cmPickDir(c, root === null) }, root === null ? '重新指定位置' : '連接資料夾'));
     return;
   }
-  const show = async path => {
+  const F = CM.F = { path: root, list: [], view: [], sel: new Set(), anchor: null, sort: ls.get('cmSort', ['name', 1]), q: '', deep: false };
+  const picked = () => F.view.filter(e => F.sel.has(e.path)), paths = () => picked().map(e => e.path), one = () => F.sel.size === 1 ? picked()[0] : null;
+  const run = async (msg, fn) => { peBusy(msg); try { return await fn(); } catch (e) { peBusy(); await modal('沒有完成', esc(e.message)); return null; } finally { peBusy(); } };
+  const after = async ps => { await load(F.path); if (ps) { F.sel = new Set(ps); upd(); const r = card.querySelector('tr.on'); if (r) r.scrollIntoView({ block: 'nearest' }); } };
+
+  /* 動作 */
+  const put = async (op, ps, to) => {   // 複製、搬移：同名先問
+    const go = conflict => run(op === 'move' ? '移動中…' : '複製中…', () => cmFx(op, { paths: ps, to, conflict }));
+    let r = await go(''); if (r && r.conflicts) { const v = await cmAskSame(r.conflicts); if (!v) return null; r = await go(v); }
+    return r;
+  };
+  const A = {
+    open: e => e.dir ? load(e.path) : cmOpenFile(e.path, F.view),
+    mkdir: async () => { const n = await cmAskName('新增資料夾', '新資料夾', '新增'); if (!n) return; if (cmSafe(n) !== n) { toast('名稱不能包含 \\ / : * ? " < > |'); return; }
+      if (F.list.some(e => e.name.toLowerCase() === n.toLowerCase())) { toast(`已經有「${n}」`); return; }
+      const p = nat.join(F.path, n); if (await run('新增中…', () => nat.json('POST', '/api/mkdir' + nat.q(p)))) after([p]); },
+    rename: async () => { const e = one(); if (!e) return; const n = await cmAskName('重新命名', e.name, '改名', !e.dir); if (!n || n === e.name) return;
+      if (!e.dir && cmExt(n) !== cmExt(e.name) && !await confirmBox('改變檔案類型', `副檔名從「${esc(cmExt(e.name) || '無')}」變成「${esc(cmExt(n) || '無')}」，可能會打不開。確定嗎？`, '確定')) return;
+      const r = await run('改名中…', () => cmFx('rename', { path: e.path, name: n })); if (r) after(r.paths); },
+    copy: () => { if (F.sel.size) { CM.clip = { op: 'copy', paths: paths() }; toast(`已複製 ${F.sel.size} 個，到要放的資料夾按「貼上」`); upd(); } },
+    cut: () => { if (F.sel.size) { CM.clip = { op: 'move', paths: paths() }; toast(`已剪下 ${F.sel.size} 個，到要放的資料夾按「貼上」`); upd(); } },
+    paste: async () => { const k = CM.clip; if (!k) return; const r = await put(k.op, k.paths, F.path); if (!r) { load(F.path); return; } if (k.op === 'move') CM.clip = null; after(r.paths); },
+    del: async () => { const ps = picked(); if (!ps.length) return;
+      if (!await confirmBox('刪除', h('div', {}, h('p', { style: 'margin-top:0' }, ps.length === 1 ? `刪除「${ps[0].name}」？` : `刪除這 ${ps.length} 個？`), ps.length > 1 ? msgList(ps.slice(0, 8).map(e => ({ type: 'info', text: e.name }))) : null, h('p', { class: 'muted', style: 'margin-bottom:0' }, '會移到資源回收筒，同事那邊也會不見')), '刪除')) return;
+      if (await run('刪除中…', () => cmFx('trash', { paths: ps.map(e => e.path) }))) { toast(`已刪除 ${ps.length} 個`); after([]); } else load(F.path); },
+    zip: async to => { const ps = paths(); if (!ps.length) return; const n = await cmAskName('壓縮成 zip', (ps.length === 1 ? nat.base(ps[0]).replace(/\.[^.]+$/, '') : nat.base(F.path)) + '.zip', '壓縮', true); if (!n) return;
+      const r = await run('壓縮中…', () => cmFx('zip', { paths: ps, to: to || F.path, name: /\.zip$/i.test(n) ? n : n + '.zip' })); if (r) { toast(`已壓縮：${nat.base(r.paths[0])}`); if (!to) after(r.paths); } },
+    unzip: async () => { const e = one(); const r = e && await run('解壓縮中…', () => cmFx('unzip', { path: e.path })); if (r) { toast(`已解壓縮到「${nat.base(r.paths[0])}」` + (r.skipped ? `，略過 ${r.skipped} 個不安全的項目` : ''), 4000); after(r.paths); } },
+    outCopy: async () => { const ps = paths(), d = await pickDir('cmOut'); if (!d) return; const r = await put('copy', ps, d.path); if (r) toast(`已複製 ${ps.length} 個到「${d.name}」`); },
+    outZip: async () => { const d = await pickDir('cmOut'); if (d) A.zip(d.path); },
+    outPdf: async () => { const p = await cmMergePdf(picked().filter(e => /\.pdf$/i.test(e.name) || CM_IMG.test(e.name)), F.path); if (p) after([p]); },
+    edit: () => cmPdfEdit(paths().filter(p => /\.pdf$/i.test(p))),
+    native: () => cmNative(one().path),
+    reveal: () => nativeOpenFolder(new NDir(F.path)),
+    all: () => { F.sel = new Set(F.view.map(e => e.path)); upd(); },
+    upload: () => { const i = h('input', { type: 'file', multiple: true, style: 'display:none', id: 'cmUpFile', onchange: () => { const fs = [...i.files]; i.remove(); up(fs.map(f => ({ file: f, rel: f.name }))); }, oncancel: () => i.remove() }); document.body.append(i); i.click(); }
+  };
+  async function up(items, dirs = []) {   // items：{file, rel}；rel 是相對路徑
+    if (!items.length && !dirs.length) return;
+    const to = F.path, tops = [...new Set([...items.map(i => i.rel), ...dirs].map(r => r.split('/')[0]))], has = n => F.list.some(e => e.name.toLowerCase() === n.toLowerCase());
+    const clash = tops.filter(has), map = {}; let mode = '';
+    if (clash.length) { mode = await cmAskSame(clash); if (!mode) return; }
+    const used = new Set(F.list.map(e => e.name.toLowerCase()));
+    for (const t of tops) { let n = t; if (mode === 'keep' && has(t)) { const x = t.match(/^(.*?)(\.[^.]*)?$/); for (let k = 2; used.has(n.toLowerCase()); k++) n = `${x[1]} (${k})${x[2] || ''}`; } used.add(n.toLowerCase()); map[t] = n; }
+    const full = rel => { const p = rel.split('/'); p[0] = map[p[0]]; return p.reduce((a, x) => nat.join(a, x), to); };
+    const mk = new Set([...dirs, ...items.filter(i => i.rel.includes('/')).map(i => i.rel.replace(/\/[^/]*$/, ''))]);
+    const ok = await run('加入檔案…', async () => {
+      for (const d of mk) await nat.call('POST', '/api/mkdir' + nat.q(full(d)));
+      let n = 0;
+      for (const i of items) {
+        peBusy(`加入檔案… ${++n} / ${items.length}`); const p = full(i.rel);
+        if (mode === 'replace' && (await nat.json('GET', '/api/stat' + nat.q(p))).exists) await cmFx('trash', { paths: [p] });
+        await nat.call('PUT', '/api/write' + nat.q(p), i.file, true);
+      }
+      return true;
+    });
+    if (ok) toast(`已加入 ${items.length} 個檔案`); if (F.path === to) after(ok ? tops.map(t => nat.join(to, map[t])) : null);
+  }
+  async function drop(e) {
+    e.preventDefault(); card.classList.remove('drag');
+    const ents = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), items = [], dirs = [];
+    const walk = async (en, pre) => {
+      if (en.isFile) items.push({ file: await new Promise((a, b) => en.file(a, b)), rel: pre + en.name });
+      else { dirs.push(pre + en.name); const rd = en.createReader(); for (;;) { const l = await new Promise((a, b) => rd.readEntries(a, b)); if (!l.length) break; for (const x of l) await walk(x, pre + en.name + '/'); } }
+    };
+    if (!ents.length) items.push(...[...e.dataTransfer.files].map(f => ({ file: f, rel: f.name })));
+    try { for (const en of ents) await walk(en, ''); } catch (x) { toast('讀不到拖進來的檔案：' + x.message, 4000); return; }
+    up(items, dirs);
+  }
+  const outItems = () => [{ t: '複製到其他資料夾…', fn: A.outCopy }, { t: '壓成 zip 存到…', fn: A.outZip }, { t: '照片、PDF 合併成一份 PDF…', off: !picked().some(e => /\.pdf$/i.test(e.name) || CM_IMG.test(e.name)), fn: A.outPdf }];
+  const menuAt = (x, y) => {
+    const e = one(), n = F.sel.size;
+    cmMenu(x, y, n ? [e && { t: '打開', fn: () => A.open(e) }, picked().some(v => /\.pdf$/i.test(v.name)) && { t: '編輯 PDF', fn: A.edit }, e && !e.dir && { t: '用原本程式開啟', fn: A.native }, e && /\.zip$/i.test(e.name) && { t: '解壓縮', fn: A.unzip }, '-',
+      { t: '剪下', k: 'Ctrl+X', fn: A.cut }, { t: '複製', k: 'Ctrl+C', fn: A.copy }, { t: '貼上', k: 'Ctrl+V', off: !CM.clip, fn: A.paste }, '-',
+      e && { t: '重新命名', k: 'F2', fn: A.rename }, { t: '刪除', k: 'Delete', fn: A.del }, '-', { t: '壓縮成 zip', fn: () => A.zip() }, ...outItems()]
+      : [{ t: '新增資料夾', fn: A.mkdir }, { t: '加入檔案…', fn: A.upload }, { t: '貼上', k: 'Ctrl+V', off: !CM.clip, fn: A.paste }, '-', { t: '全選', k: 'Ctrl+A', fn: A.all }, { t: '重新整理', fn: () => load(F.path) }, { t: '在檔案總管開啟', fn: A.reveal }]);
+  };
+
+  /* 畫面 */
+  const B = {}, bt = (id, t, fn, title) => B[id] = h('button', { class: 'btn small', 'data-act': id, title, onclick: fn }, t);
+  const bar = h('div', { class: 'cm-bar' }, bt('mkdir', '新增資料夾', A.mkdir), bt('upload', '加入檔案', A.upload, '也可以把檔案直接拖進來'), h('i'),
+    bt('rename', '重新命名', A.rename, 'F2'), bt('cut', '剪下', A.cut, 'Ctrl+X'), bt('copy', '複製', A.copy, 'Ctrl+C'), bt('paste', '貼上', A.paste, 'Ctrl+V'), bt('del', '刪除', A.del, 'Delete'), h('i'),
+    bt('zip', '壓縮', () => A.zip()), bt('unzip', '解壓縮', A.unzip), bt('out', '匯出 ▾', e => { const r = e.currentTarget.getBoundingClientRect(); cmMenu(r.left, r.bottom + 2, outItems()); }), bt('edit', '編輯 PDF', A.edit));
+  const q = h('input', { type: 'text', id: 'cmFq', placeholder: '搜尋檔名', oninput: () => { F.q = q.value.trim(); if (F.deep) { F.deep = false; load(F.path, true); } else { F.sel.clear(); draw(); } }, onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) deep(); } });
+  const pathEl = h('div', { class: 'cm-path' }), box = h('div', { class: 'cm-files', tabindex: 0 }), info = h('div', { class: 'muted', style: 'margin-top:8px' });
+  async function deep() {
+    if (!F.q) return;
+    const r = await run('搜尋子資料夾…', () => nat.json('GET', '/api/find' + nat.q(F.path) + '&q=' + encodeURIComponent(F.q))); if (!r) return;
+    F.deep = true; F.sel.clear(); F.list = r.list; draw(); if (r.more) toast('資料夾太大，只列出一部分', 4000);
+  }
+  async function load(path, quiet) {
     let list;
     try { list = await nat.json('GET', '/api/list' + nat.q(path)); }
-    catch (e) { head(h('button', { class: 'btn small', onclick: () => show(root) }, '回最上層')); card.append(h('p', { class: 'muted' }, '讀不到資料夾：' + e.message)); return; }
-    CM.dir = { id: c.id, path };
-    head(h('button', { class: 'btn small', onclick: () => show(path) }, '重新整理'), h('button', { class: 'btn small', onclick: () => nativeOpenFolder(new NDir(path)) }, '在檔案總管開啟'), h('button', { class: 'btn small', onclick: () => cmPickDir(c) }, '更換資料夾'));
-    const rel = path.slice(root.length).split(/[\\/]/).filter(Boolean); let p = root;
-    card.append(h('div', { class: 'cm-path' }, h('button', { onclick: () => show(root) }, nat.base(root)), rel.map(n => { p = nat.join(p, n); const to = p; return ['›', h('button', { onclick: () => show(to) }, n)]; })));
-    list = list.filter(e => !/^(~\$|\.|desktop\.ini$|thumbs\.db$)/i.test(e.name)).sort((a, b) => b.dir - a.dir || a.name.localeCompare(b.name, 'zh-Hant', { numeric: true }));
-    card.append(list.length ? h('div', { class: 'cm-files' }, list.map(e => {
-      const full = nat.join(path, e.name), ext = e.dir ? '' : (e.name.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
-      return h('button', { 'data-file': e.name, onclick: () => e.dir ? show(full) : cmOpenFile(full) },
-        h('span', { class: 'cm-ext ' + (e.dir ? 'dir' : ext === 'pdf' ? 'pdf' : /^docx?$/.test(ext) ? 'doc' : '') }, e.dir ? '資料夾' : ext.toUpperCase().slice(0, 5) || '檔案'),
-        h('span', { class: 'nm' }, e.name), h('span', { class: 'muted' }, e.dir ? '' : rocStamp(e.mtime)));
-    })) : h('p', { class: 'muted' }, '這個資料夾是空的'));
+    catch (e) { if (CM.F !== F) return; if (quiet && path === F.path && F.list.length) return; box.innerHTML = ''; box.append(h('p', { class: 'muted' }, '讀不到資料夾：' + e.message + '　', h('button', { class: 'btn small', onclick: () => load(root) }, '回最上層'))); return; }
+    if (CM.F !== F || (quiet && path !== F.path)) return;
+    if (path !== F.path || !quiet) { F.deep = false; if (path !== F.path) { F.q = q.value = ''; F.sel.clear(); F.anchor = null; } }
+    F.path = path; CM.dir = { id: c.id, path };
+    F.list = list.filter(e => !/^(~\$|\.|desktop\.ini$|thumbs\.db$)/i.test(e.name)).map(e => ({ ...e, path: nat.join(path, e.name) }));
+    draw();
+  }
+  function upd() {
+    box.querySelectorAll('tr[data-p]').forEach(r => { const on = F.sel.has(r.dataset.p); r.classList.toggle('on', on); r.querySelector('input').checked = on; r.classList.toggle('cut', !!CM.clip && CM.clip.op === 'move' && CM.clip.paths.includes(r.dataset.p)); });
+    const n = F.sel.size, e = one(), ps = picked();
+    B.rename.disabled = !e; B.cut.disabled = B.copy.disabled = B.del.disabled = B.zip.disabled = B.out.disabled = !n; B.paste.disabled = !CM.clip;
+    B.unzip.disabled = !e || !/\.zip$/i.test(e.name); B.edit.disabled = !ps.some(x => /\.pdf$/i.test(x.name));
+    info.textContent = `${F.view.length} 個項目` + (n ? `，已選 ${n} 個` + (ps.some(x => !x.dir) ? `（${cmSize(ps.reduce((a, x) => a + (x.dir ? 0 : x.size), 0))}）` : '') : '');
+  }
+  function draw() {
+    const [k, d] = F.sort, val = { name: () => 0, type: e => cmExt(e.name), size: e => e.size, mtime: e => e.mtime }[k], qq = F.q.toLowerCase();
+    F.view = F.list.filter(e => !qq || e.name.toLowerCase().includes(qq)).sort((a, b) => b.dir - a.dir || (val(a) < val(b) ? -d : val(a) > val(b) ? d : 0) || a.name.localeCompare(b.name, 'zh-Hant', { numeric: true }) * (k === 'name' ? d : 1));
+    F.sel = new Set(F.view.filter(e => F.sel.has(e.path)).map(e => e.path));
+    const rel = F.path.slice(root.length).split(/[\\/]/).filter(Boolean); let p = root;
+    pathEl.innerHTML = ''; pathEl.append(h('button', { onclick: () => load(root) }, nat.base(root)), ...rel.flatMap(n => { p = nat.join(p, n); const to = p; return ['›', h('button', { onclick: () => load(to) }, n)]; }));
+    const y = box.scrollTop; box.innerHTML = '';
+    const th = (id, t) => h('th', { class: 'st', onclick: () => { F.sort = [id, k === id ? -d : 1]; ls.set('cmSort', F.sort); draw(); } }, t + (k === id ? (d > 0 ? ' ▲' : ' ▼') : ''));
+    if (F.view.length) box.append(h('table', {}, h('thead', {}, h('tr', {}, h('th', { style: 'width:30px' }, h('input', { type: 'checkbox', id: 'cmAll', title: '全選', onchange: e => { if (e.target.checked) A.all(); else { F.sel.clear(); upd(); } } })), th('name', '名稱'), th('type', '類型'), th('size', '大小'), th('mtime', '修改日期'))),
+      h('tbody', {}, F.view.map(e => { const ext = cmExt(e.name);
+        return h('tr', { 'data-p': e.path }, h('td', {}, h('input', { type: 'checkbox' })), h('td', {}, h('button', { class: 'nm', 'data-file': e.name }, e.name), F.deep ? h('div', { class: 'muted' }, cmParent(e.path).slice(root.length).replace(/^[\\/]/, '') || nat.base(root)) : null),
+          h('td', {}, h('span', { class: 'cm-ext ' + (e.dir ? 'dir' : ext === 'pdf' ? 'pdf' : /^docx?$/.test(ext) ? 'doc' : CM_IMG.test(e.name) ? 'img' : '') }, e.dir ? '資料夾' : ext.toUpperCase().slice(0, 7) || '檔案')),
+          h('td', { class: 'muted', style: 'white-space:nowrap' }, e.dir ? '' : cmSize(e.size)), h('td', { class: 'muted', style: 'white-space:nowrap' }, rocStamp(e.mtime))); }))));
+    else box.append(h('p', { class: 'muted', style: 'padding:24px;text-align:center' }, F.q ? '找不到符合的檔案' : '這個資料夾是空的，可以把檔案拖進來'));
+    if (F.q && !F.deep) box.append(h('p', { style: 'text-align:center' }, h('button', { class: 'btn small', id: 'cmDeep', onclick: deep }, '連子資料夾一起找')));
+    box.scrollTop = y; upd();
+  }
+  const pick = (p, e, tog) => {
+    const ids = F.view.map(x => x.path);
+    if (e.shiftKey && F.anchor && ids.includes(F.anchor)) { const [a, b] = [ids.indexOf(F.anchor), ids.indexOf(p)].sort((x, y) => x - y); if (!e.ctrlKey) F.sel.clear(); ids.slice(a, b + 1).forEach(x => F.sel.add(x)); }
+    else { if (tog || e.ctrlKey || e.metaKey) { if (F.sel.has(p)) F.sel.delete(p); else F.sel.add(p); } else F.sel = new Set([p]); F.anchor = p; }
+    upd();
   };
-  await show(CM.dir && CM.dir.id === c.id && CM.dir.path.startsWith(root) ? CM.dir.path : root);
+  box.addEventListener('mousedown', e => { if (e.shiftKey) e.preventDefault(); });
+  box.addEventListener('click', e => {
+    const r = e.target.closest('tr[data-p]'); if (!r) { if (!e.target.closest('button,th')) { F.sel.clear(); upd(); } return; }
+    const it = F.view.find(x => x.path === r.dataset.p); if (!it) return;
+    if (e.target.closest('.nm') && !e.ctrlKey && !e.shiftKey && !e.metaKey) { F.sel = new Set([it.path]); F.anchor = it.path; upd(); return A.open(it); }
+    pick(it.path, e, e.target.matches('input')); if (!e.target.matches('input')) box.focus({ preventScroll: true });
+  });
+  box.addEventListener('dblclick', e => { const r = e.target.closest('tr[data-p]'); if (r && !e.target.closest('.nm,input')) { const it = F.view.find(x => x.path === r.dataset.p); if (it) A.open(it); } });
+  box.addEventListener('contextmenu', e => { e.preventDefault(); const r = e.target.closest('tr[data-p]'); if (!r) F.sel.clear(); else if (!F.sel.has(r.dataset.p)) { F.sel = new Set([r.dataset.p]); F.anchor = r.dataset.p; } upd(); menuAt(e.clientX, e.clientY); });
+  F.key = e => {
+    const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), f = ctrl ? { a: A.all, c: A.copy, x: A.cut, v: A.paste }[k] : { f2: A.rename, delete: A.del, f5: () => load(F.path), enter: () => { const x = one(); if (x) A.open(x); }, backspace: () => { if (F.path !== root) load(cmParent(F.path)); }, escape: () => { F.sel.clear(); upd(); } }[k];
+    if (!f) return; e.preventDefault(); f();
+  };
+  card.ondragover = e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); card.classList.add('drag'); } };
+  card.ondragleave = e => { if (!card.contains(e.relatedTarget)) card.classList.remove('drag'); };
+  card.ondrop = drop;
+  F.reload = () => { if (!F.deep) load(F.path, true); };
+  head(q, h('button', { class: 'btn small', onclick: () => load(F.path) }, '重新整理'), h('button', { class: 'btn small', onclick: A.reveal }, '在檔案總管開啟'), h('button', { class: 'btn small', onclick: () => cmPickDir(c) }, '更換資料夾'));
+  card.append(bar, pathEl, box, info); upd();
+  await load(CM.dir && CM.dir.id === c.id && CM.dir.path.startsWith(root) ? CM.dir.path : root);
 }
+document.addEventListener('keydown', e => {
+  if (S.tab !== 'mgmt' || !CM.id || CM.sec !== 'files' || !CM.F || !CM.F.key || !document.contains(CM.fcard && CM.fcard.el) || document.querySelector('.overlay,.cm-pv,.cm-ph,.cm-menu,.pe-busy')) return;
+  const t = e.target; if (t.matches && (t.matches('textarea,select') || (t.matches('input') && t.type !== 'checkbox'))) return;
+  if (e.key === 'Enter' && t.closest && t.closest('button')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && String(getSelection())) return;
+  CM.F.key(e);
+});
 async function cmNative(path) {
   if (CM_RUN.test(path)) { toast('這種檔案請從檔案總管開啟', 3500); return; }
   try { await nat.call('POST', '/api/open' + nat.q(path)); toast('正在用電腦上的程式開啟…'); } catch (e) { toast('無法開啟：' + e.message, 4000); }
 }
-async function cmOpenFile(path) {
+/* 照片：畫面中間的小視窗，左右鍵換張 */
+function cmPhoto(list, i) {
+  let zoom = 1, url = '', seq = 0;
+  const img = h('img', { alt: '' }), name = h('b'), cnt = h('span', { class: 'muted' }), body = h('div', { class: 'body' }, img);
+  const fit = () => { if (zoom === 1) { img.style.cssText = ''; body.classList.remove('zoom'); } else { const w = Math.min(body.clientWidth, img.naturalWidth, body.clientHeight * img.naturalWidth / img.naturalHeight); img.style.cssText = `max-width:none;max-height:none;width:${w * zoom}px`; body.classList.add('zoom'); } };
+  const z = k => { zoom = Math.min(6, Math.max(1, zoom * k)); if (zoom < 1.05) zoom = 1; fit(); };
+  const show = async n => {
+    i = (n + list.length) % list.length; zoom = 1; const my = ++seq; name.textContent = nat.base(list[i]); cnt.textContent = list.length > 1 ? `${i + 1} / ${list.length}` : '';
+    try { const f = await new NFile(list[i]).getFile(); if (my !== seq) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); img.src = url; fit(); await img.decode(); }
+    catch (e) { if (my === seq) toast('這張照片無法顯示，請用原本程式開啟', 4000); }
+  };
+  const close = () => { seq = -1; ov.remove(); document.removeEventListener('keydown', key, true); if (url) URL.revokeObjectURL(url); };
+  const key = e => { const f = { Escape: close, ArrowLeft: () => show(i - 1), ArrowRight: () => show(i + 1), '+': () => z(1.25), '=': () => z(1.25), '-': () => z(.8) }[e.key]; if (f) { e.preventDefault(); e.stopPropagation(); f(); } };
+  const b = (t, title, fn, id) => h('button', { class: 'btn small', title, id, onclick: fn }, t), multi = list.length > 1;
+  const ov = h('div', { class: 'cm-ph', onclick: e => { if (e.target === ov) close(); } }, h('div', { class: 'box' }, h('div', { class: 'bar' }, name, cnt, b('－', '縮小', () => z(.8)), b('＋', '放大', () => z(1.25)), b('用原本程式開啟', null, () => cmNative(list[i])), b('✕', '關閉（Esc）', close, 'cmPhClose')), body,
+    multi ? h('button', { class: 'nav l', title: '上一張（←）', onclick: () => show(i - 1) }, '‹') : null, multi ? h('button', { class: 'nav r', title: '下一張（→）', onclick: () => show(i + 1) }, '›') : null));
+  document.body.append(ov); document.addEventListener('keydown', key, true); show(i);
+}
+/* 照片、PDF 照順序合併成一份 PDF；照片一張一頁 A4，太大的縮小，避免超過上傳限制 */
+async function cmMergePdf(list, dir) {
+  if (!list.length) return '';
+  const rows = list.slice(), box = h('div', { class: 'cm-pick' }), name = h('input', { type: 'text', id: 'cmMergeName', value: list.length === 1 ? list[0].name.replace(/\.[^.]+$/, '') : nat.base(dir), style: 'flex:1' });
+  let to = dir; const where = h('span', { title: to }, nat.base(to));
+  const mv = (i, d) => { [rows[i], rows[i + d]] = [rows[i + d], rows[i]]; draw(); };
+  const draw = () => { box.innerHTML = ''; rows.forEach((e, i) => box.append(h('div', { class: 'row' }, h('span', { class: 'muted' }, String(i + 1)), h('span', { style: 'flex:1;overflow-wrap:anywhere' }, e.name), h('button', { class: 'btn small', disabled: !i, onclick: () => mv(i, -1) }, '↑'), h('button', { class: 'btn small', disabled: i === rows.length - 1, onclick: () => mv(i, 1) }, '↓')))); };
+  draw();
+  if (!await modal('合併成一份 PDF', h('div', {}, h('div', { class: 'row' }, h('b', {}, '檔名'), name, h('span', { class: 'muted' }, '.pdf')), h('div', { class: 'row', style: 'margin:8px 0' }, h('b', {}, '存到'), where, h('button', { class: 'btn small', onclick: async () => { const d = await pickDir('cmOut'); if (d) { to = d.path; where.textContent = d.name; where.title = to; } } }, '更改')), box), [{ label: '取消', value: false }, { label: '合併', value: true, primary: true }])) return '';
+  const fn = (cmSafe(name.value).replace(/\.pdf$/i, '') || '合併') + '.pdf', out = new NDir(to);
+  if (await fileExists(out, fn)) {
+    if (rows.some(e => nat.norm(e.path) === nat.norm(nat.join(to, fn)))) { await modal('請換一個檔名', '不能蓋掉正在合併的檔案'); return ''; }
+    if (!await confirmBox('檔案已存在', `已經有「${esc(fn)}」，要取代嗎？`, '取代')) return '';
+    try { await cmFx('trash', { paths: [nat.join(to, fn)] }); } catch (e) { await modal('沒有完成', esc(e.message)); return ''; }
+  }
+  try {
+    peBusy('合併中…'); await peLibs(); const doc = await PDFLib.PDFDocument.create();
+    for (let i = 0; i < rows.length; i++) {
+      const e = rows[i]; peBusy(`合併中… ${i + 1} / ${rows.length}`); const f = await new NFile(e.path).getFile();
+      if (/\.pdf$/i.test(e.name)) {
+        let src; try { src = await PDFLib.PDFDocument.load(await f.arrayBuffer()); } catch (x) { throw new Error(`「${e.name}」無法讀取，可能有設定密碼或檔案損壞`); }
+        (await doc.copyPages(src, src.getPageIndices())).forEach(p => doc.addPage(p)); continue;
+      }
+      let bm; try { bm = await createImageBitmap(f); } catch { throw new Error(`「${e.name}」不是能讀取的照片`); }
+      const k = Math.min(1, 2200 / Math.max(bm.width, bm.height)), cv = h('canvas', { width: Math.round(bm.width * k), height: Math.round(bm.height * k) }), g = cv.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bm, 0, 0, cv.width, cv.height); bm.close();
+      const im = await doc.embedJpg(await (await new Promise(r => cv.toBlob(r, 'image/jpeg', .86))).arrayBuffer());
+      const [W2, H2] = im.width > im.height ? [841.89, 595.28] : [595.28, 841.89], s = Math.min((W2 - 40) / im.width, (H2 - 40) / im.height), w = im.width * s, t = im.height * s;
+      doc.addPage([W2, H2]).drawImage(im, { x: (W2 - w) / 2, y: (H2 - t) / 2, width: w, height: t });
+    }
+    const bytes = await doc.save(); await writeFile(out, fn, new Blob([bytes])); peBusy(); toast(`已合併：${fn}（${peMB(bytes.length)}）`, 4000);
+    return nat.join(to, fn);
+  } catch (e) { peBusy(); await modal('合併失敗', esc(e.message)); return ''; }
+}
+async function cmOpenFile(path, view = []) {
+  if (/\.pdfedit$/i.test(path)) return cmPdfEdit([path]);
+  if (nat.base(path) === CASE_FILE) return loadOldCase(new NDir(cmParent(path)));
+  if (CM_IMG.test(path)) { const l = view.filter(e => !e.dir && CM_IMG.test(e.name)).map(e => e.path); return cmPhoto(l.includes(path) ? l : [path], Math.max(0, l.indexOf(path))); }
   if (!CM_PV.test(path)) return cmNative(path);
   const body = h('div', { class: 'body' }, '讀取中…'), name = nat.base(path), ext = name.split('.').pop().toLowerCase();
   let zoom = 1, apply = () => {}, url = '', dead = false;
@@ -2293,6 +2706,7 @@ async function cmOpenFile(path) {
   const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const zb = (t, f, title) => h('button', { class: 'btn small', title, onclick: () => { zoom = Math.min(6, Math.max(.25, f(zoom))); apply(); } }, t);
   const ov = h('div', { class: 'cm-pv' }, h('div', { class: 'bar' }, h('b', {}, name), zb('－', z => z / 1.25, '縮小'), zb('符合寬度', () => 1), zb('＋', z => z * 1.25, '放大'),
+    ext === 'pdf' ? h('button', { class: 'btn small', id: 'cmPvEdit', onclick: () => { close(); cmPdfEdit([path]); } }, '編輯') : null,
     h('button', { class: 'btn small', onclick: () => cmNative(path) }, '用原本程式開啟'), h('button', { class: 'btn small primary', style: 'color:#fff', id: 'cmPvClose', onclick: close }, '關閉')), body);
   document.body.append(ov); document.addEventListener('keydown', key, true);
   try {
@@ -2304,11 +2718,6 @@ async function cmOpenFile(path) {
       await docx.renderAsync(f, box, null, { inWrapper: true, breakPages: true, experimental: true, useBase64URL: true, renderHeaders: true, renderFooters: true });
       apply = () => { box.style.zoom = zoom; };
     } else if (ext === 'txt') { const pre = h('pre', {}, await f.text()); body.append(pre); apply = () => { pre.style.fontSize = 15 * zoom + 'px'; }; }
-    else {
-      url = URL.createObjectURL(f); const img = h('img', { src: url, alt: name }); body.append(img);
-      await img.decode(); const fit = Math.min(1, (body.clientWidth - 32) / img.naturalWidth);
-      apply = () => { img.style.width = img.naturalWidth * fit * zoom + 'px'; }; apply();
-    }
   } catch (e) { if (!dead) { body.innerHTML = ''; body.append('無法在這裡預覽：' + (e && e.name === 'PasswordException' ? '檔案有設定密碼' : e.message) + '　', h('button', { class: 'btn', onclick: () => cmNative(path) }, '用原本程式開啟')); } }
 }
 async function cmPdf(body, bytes, zoomOf, setApply, isDead) {
@@ -2331,14 +2740,29 @@ async function cmPdf(body, bytes, zoomOf, setApply, isDead) {
 }
 /* CM-JS-END */
 
-/* ==================== ③ 我的案件（案件存檔、修正後重新產出） ==================== */
+/* ==================== 文件紀錄（存檔、修正後重新產出） ==================== */
 const LOG_DIR = '案件紀錄';
 const logFileName = u => String(u).replace(/[\\/:*?"<>|]/g, '_') + '.json';
 async function applyRecord(rec) {
   if (!catById(rec.category)) await modal('類別已不存在', `這個案件原本的類別「${esc(rec.categoryName || '')}」已被刪除，請重新選擇類別。`);
-  S.cs = normalizeCase(Object.assign(blankCase(), { caseId: rec.caseId, category: catById(rec.category) ? rec.category : '', abbr: rec.abbr || '', docChoices: rec.docChoices || {}, cl: rec.cl, needed: rec.needed || [], checks: rec.checks || {}, pairs: rec.pairs || {}, edits: rec.edits || {}, values: rec.values || {} }));
+  S.cs = normalizeCase(Object.assign(blankCase(), { caseId: rec.caseId, cmId: rec.cmId, category: catById(rec.category) ? rec.category : '', abbr: rec.abbr || '', docChoices: rec.docChoices || {}, cl: rec.cl, needed: rec.needed || [], checks: rec.checks || {}, pairs: rec.pairs || {}, edits: rec.edits || {}, values: rec.values || {} }));
 }
-// 草稿：還沒產出就先存到「我的案件」
+// 表單有沒有還沒存的修改：和上次存檔時的內容比
+function formSig() {
+  const c = S.cs, on = o => Object.entries(o || {}).filter(([, v]) => v && v !== '無' && String(v).trim()).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  return JSON.stringify([c.category, c.abbr, on(c.values).filter(([k]) => S.editing || !['年份', '月份', '日份'].includes(k)), on(c.checks), on(c.pairs), on(c.cl), c.edits, c.extraDocs, on(c.proSame)]);
+}
+const markSaved = () => ls.set('formSig', formSig());
+function formDirty() {
+  const sig = ls.get('formSig', ''); if (sig) return sig !== formSig();
+  return !!(S.cs.abbr || Object.entries(S.cs.values).some(([k, v]) => !['年份', '月份', '日份'].includes(k) && String(v || '').trim()));
+}
+async function leaveForm() {   // 要換成別份文件之前：沒存的先問。回傳 false＝不要換
+  if (!formDirty()) return true;
+  const v = await modal('還沒存檔', `「${esc(S.cs.abbr || S.cs.values['工程名稱'] || '（未命名）')}」有還沒存檔的內容`, [{ label: '取消', value: '' }, { label: '不存', value: 'no' }, { label: '存檔', value: 'save', primary: true }]);
+  return v === 'no' || v === 'save' && !!await saveCaseDraft();
+}
+// 草稿：還沒產出就先存起來
 function startDrafting(id, owner) { S.drafting = { id, owner }; ls.set('draftingCase', S.drafting); }
 function endDrafting() { S.drafting = null; ls.set('draftingCase', null); }
 async function updateLogEntry(owner, id, fn) {
@@ -2364,9 +2788,9 @@ async function saveCaseDraft() {
       const d = S.drafting; cs.caseId = d.id;
       await updateLogEntry(d.owner, d.id, e => ({ ...(e || { createdAt: now }), id: d.id, status: 'draft', abbr: cs.abbr, title: cs.values['工程名稱'] || '',
         categoryName: snap.categoryName, folder: '', path: '', updatedAt: now, by: userName(), draft: { ...snap, caseId: d.id }, draftAt: now, draftBy: userName() }));
-      toast('已存到「我的案件」（草稿），之後可以從那裡繼續填', 4000);
+      toast('已存成草稿，之後可以從文件清單繼續填', 4000);
     }
-    saveDraft(); render();
+    saveDraft(); markSaved(); render(); return true;
   } catch (e) { await modal('存檔失敗', esc(e.message)); }
 }
 async function deleteDraft(c) {
@@ -2407,47 +2831,18 @@ async function logCase(dir, record, owner) {
   log.cases.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   await writeFile(ldir, name, JSON.stringify(log, null, 1));
 }
-function viewCases(main) {
-  main.append(h('h2', {}, '我的案件'));
-  if (userName() === '未署名') main.append(h('div', { class: 'card', style: 'background:var(--warn-soft)' }, '請先在右上角填名字'));
-  const q = h('input', { type: 'text', placeholder: '搜尋工程名稱、縮寫、資料夾…', style: 'flex:1;min-width:220px', value: S.caseQ || '' });
-  const all = h('input', { type: 'checkbox', checked: !!S.caseAll });
-  const tb = h('tbody'), info = h('p', { class: 'muted' }, '讀取中…');
-  const card = h('div', { class: 'card' },
-    h('div', { class: 'row', style: 'margin-bottom:10px' }, q, h('label', { class: 'row', style: 'gap:6px' }, all, '顯示所有人的案件')),
-    info, h('div', { style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, ['工程名稱', '縮寫', '類別', '案件資料夾', '最後產出', '修正', '', ''].map(t => h('th', {}, t)))), tb)));
-  main.append(card);
-  let list = [];
-  const draw = () => {
-    const k = (S.caseQ || '').trim().toLowerCase();
-    const rows = list.filter(c => !k || [c.title, c.abbr, c.folder, c.categoryName, c.owner].some(x => String(x || '').toLowerCase().includes(k)));
-    tb.innerHTML = '';
-    info.textContent = list.length ? `共 ${list.length} 件${k ? `，符合搜尋的有 ${rows.length} 件` : ''}` : '尚無案件';
-    for (const c of rows) tb.append(h('tr', {},
-      h('td', {}, c.title || '—'), h('td', {}, c.abbr || ''), h('td', {}, c.categoryName || ''),
-      c.status === 'draft' ? h('td', {}, h('span', { class: 'tag' }, '未產出（草稿）')) : h('td', { class: 'mono', title: c.path || '' }, c.folder || '',
-        c.draft && c.draftAt > (c.updatedAt || 0) ? h('div', {}, h('span', { class: 'tag' }, '有存檔但未重新產出的修改')) : null),
-      h('td', {}, c.status === 'draft' ? (c.draftAt ? rocStamp(c.draftAt) + '（存檔）' : '') : (c.updatedAt ? rocStamp(c.updatedAt) : ''), h('div', { class: 'muted' }, c.draftBy || c.by || '')),
-      h('td', {}, c.revisions ? c.revisions + ' 次' : '—'),
-      h('td', { class: 'muted' }, S.caseAll ? c.owner : ''),
-      h('td', { style: 'white-space:nowrap' }, h('button', { class: 'btn small primary', onclick: () => openLoggedCase(c) },
-          c.status === 'draft' ? '繼續填寫' : S.editing && S.editing.id === c.id ? '繼續修正' : '打開修正'),
-        c.status === 'draft' ? h('button', { class: 'btn small', style: 'margin-left:6px', onclick: () => deleteDraft(c) }, '刪除') : null)));
-  };
-  q.addEventListener('input', () => { S.caseQ = q.value; draw(); });
-  all.addEventListener('change', async () => { S.caseAll = all.checked; info.textContent = '讀取中…'; list = await loadLogs(S.caseAll).catch(() => []); draw(); });
-  loadLogs(S.caseAll).then(l => { list = l; draw(); }).catch(e => { info.textContent = '讀取失敗：' + e.message; });
-}
 async function openLoggedCase(c) {
   const cur = (S.editing && S.editing.id === c.id) || (S.drafting && S.drafting.id === c.id);
   if (c.status === 'draft') {
-    if (!cur && !await confirmBox('打開草稿', `要繼續填寫「${esc(c.abbr || c.title || '（未命名）')}」嗎？<br>目前表單上的資料會被這份草稿取代。`, '打開')) return;
-    await applyRecord({ ...c.draft, caseId: c.id });
+    if (cur && formDirty()) { CM.form = true; S.tab = 'gen'; render(); return; }
+    if (!await leaveForm()) return;
+    await applyRecord({ ...c.draft, caseId: c.id }); S.cs.cmId = cmSetCase(c); S.genDir = null;
     S.editing = null; ls.set('editingCase', null); startDrafting(c.id, c.owner);
-    saveDraft(); S.tab = 'gen'; render(); toast('已打開草稿，資料填齊後就可以產出', 3000);
+    saveDraft(); markSaved(); CM.form = true; S.tab = 'gen'; render();
     return;
   }
-  if (!cur && !await confirmBox('打開案件', `要打開「${esc(c.abbr || c.title)}」進行修正嗎？<br>目前表單上的資料會被這個案件取代。`, '打開')) return;
+  if (cur && formDirty()) { CM.form = true; S.tab = 'gen'; render(); return; }
+  if (!await leaveForm()) return;
   let rec = c.record, dir = null;
   if (NATIVE && c.path) {   // 優先讀案件資料夾裡最新的案件資料
     try { const d = new NDir(c.path); const r = await readJson(d, CASE_FILE); if (r && (!r.caseId || r.caseId === c.id)) { rec = r; dir = d; } } catch {}
@@ -2455,11 +2850,11 @@ async function openLoggedCase(c) {
   if (!rec) { toast('這筆紀錄沒有案件資料'); return; }
   rec = { ...rec, caseId: c.id };
   const useDraft = c.draft && c.draftAt > (rec.savedAt || 0);
-  await applyRecord(useDraft ? { ...c.draft, caseId: c.id } : rec);
+  await applyRecord(useDraft ? { ...c.draft, caseId: c.id } : rec); S.cs.cmId = cmSetCase(c); S.genDir = null;
   startEditing(rec, dir || { name: c.folder, path: c.path }, c.owner);
   if (useDraft) toast('接續上次存檔的內容（還沒重新產出）', 4000);
-  saveDraft(); S.tab = 'gen'; render();
-  toast(`已打開「${c.abbr}」，改好後按最後一步的「重新產出」`, 4000);
+  saveDraft(); markSaved(); CM.form = true; S.tab = 'gen'; render();
+  if (!useDraft) toast(`已打開「${c.abbr}」，改好後按「重新產出」`, 4000);
 }
 // 比對修改前後
 function diffCase(prev, cs) {
@@ -2503,7 +2898,7 @@ async function regenerate() {
     out = await pickDir('caseOut'); if (!out) return;
   }
   const prev = await readJson(out, CASE_FILE);
-  if (!prev) { await modal('找不到案件資料', `「${esc(out.name)}」裡沒有 ${CASE_FILE}，無法比對修改了什麼。<br>請確認資料夾是否正確；若要當作新案件產出，請先按上方的「改為新案件」。`); return; }
+  if (!prev) { await modal('找不到案件資料', `「${esc(out.name)}」裡沒有 ${CASE_FILE}，無法比對修改了什麼。<br>請確認資料夾是否正確；若要當作新案件產出，請先按上方的「複製成新的一份」。`); return; }
   if (prev.caseId && cs.caseId && prev.caseId !== cs.caseId && !await confirmBox('資料夾裡是另一個案件', `「${esc(out.name)}」裡的案件是「${esc(prev.abbr)}」，不是目前修正的「${esc(cs.abbr)}」。<br>確定要覆蓋嗎？`, '仍要覆蓋')) return;
   const changes = diffCase(prev, cs);
   const docs = caseDocs().filter(x => x.include);
@@ -2557,135 +2952,12 @@ async function regenerate() {
     history: [...(prev.history || []), { at: now, by: userName(), changes: changes.map(c => ({ label: c.label, from: c.from, to: c.to })), docs: Object.values(newOut).map(o => o.file) }] };
   try { await writeFile(out, CASE_FILE, JSON.stringify(record, null, 2)); report.push({ type: 'info', text: `已更新 ${CASE_FILE}（含這次的修改紀錄）` }); } catch (e) { report.push({ type: 'err', text: '案件資料儲存失敗：' + e.message }); }
   if (backedUp.length) report.push({ type: 'info', text: `舊檔已備份到 _舊版\\${stamp}（${backedUp.length} 個檔案）` });
-  try { await logCase(out, record, ed.owner); } catch (e) { report.push({ type: 'warn', text: '更新「我的案件」失敗：' + e.message }); }
+  try { await logCase(out, record, ed.owner); } catch (e) { report.push({ type: 'warn', text: '更新文件清單失敗：' + e.message }); }
   startEditing(record, out, ed.owner);
-  saveDraft(); render();
+  saveDraft(); markSaved(); render();
   const go = await modal('重新產出結果', h('div', {}, h('p', {}, `存放位置：${out.name}`), msgList(report)),
     [{ label: '關閉', value: false }, ...(NATIVE ? [{ label: '開啟資料夾', value: 'open', primary: true }] : [])]);
   if (go === 'open') nativeOpenFolder(out);
-}
-
-/* ==================== ② 掃描檔改名 ==================== */
-function scanTargets() {
-  const ci = S.scan.caseInfo; if (!ci) return [];
-  return ci.docs.slice().sort((a, b) => a.no - b.no);
-}
-const scanNewName = d => fileName(d.no, S.scan.caseInfo.abbr, d.name, '.pdf');
-function viewScan(main) {
-  const sc = S.scan;
-  main.append(h('h2', {}, '掃描檔改名'), h('p', { class: 'lead' }, '選掃描檔 → 對應文件 → 改名'));
-  const c1 = h('div', { class: 'card' }, h('h3', {}, h('span', { class: 'n' }, '1'), '選擇案件'));
-  c1.append(h('div', { class: 'row' },
-    h('button', { class: 'btn primary', onclick: scanLoadCase }, '從案件資料夾讀取'),
-    h('button', { class: 'btn', onclick: scanUseCurrent }, '使用「文件產出」頁目前的案件')));
-  if (sc.caseInfo) c1.append(h('p', {}, '目前案件：', h('b', {}, sc.caseInfo.abbr), `（${sc.caseInfo.categoryName || ''}，共 ${sc.caseInfo.docs.length} 份文件）`, sc.caseInfo.from ? h('span', { class: 'muted' }, ' 來源：' + sc.caseInfo.from) : null));
-  main.append(c1);
-  if (!sc.caseInfo) return;
-
-  const c2 = h('div', { class: 'card' }, h('h3', {}, h('span', { class: 'n' }, '2'), '匯入掃描檔並對應文件'));
-  c2.append(h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: scanPickDir }, sc.dir ? '換一個掃描檔資料夾' : '選擇掃描檔所在資料夾'),
-    sc.dir ? h('span', { class: 'muted' }, `「${sc.dir.name}」中有 ${sc.files.length} 個 PDF`) : null));
-  if (sc.dir && !sc.files.length) c2.append(h('p', { class: 'muted' }, '這個資料夾裡沒有 PDF 檔。'));
-  if (sc.files.length) {
-    const targets = scanTargets();
-    const count = {}; Object.values(sc.assign).forEach(id => { if (id) count[id] = (count[id] || 0) + 1; });
-    const tb = h('tbody');
-    for (const f of sc.files) {
-      const id = sc.assign[f] || '', d = targets.find(t => t.docId === id), dup = id && count[id] > 1;
-      tb.append(h('tr', { class: sc.sel === f ? 'sel' : '' },
-        h('td', {}, h('button', { class: 'btn small', onclick: () => scanPreview(f) }, '預覽')),
-        h('td', { style: 'word-break:break-all' }, f),
-        h('td', {}, h('select', { onchange: e => { sc.assign[f] = e.target.value; render(); } }, h('option', { value: '' }, '（略過）'),
-          targets.map(t => h('option', { value: t.docId, selected: t.docId === id }, `${noLabel(t.no)} ${t.name}`)))),
-        h('td', { class: 'mono', style: 'word-break:break-all' }, d ? scanNewName(d) : '—', dup ? h('div', {}, h('span', { class: 'tag err' }, '重複對應')) : null)));
-    }
-    const left = h('div', {}, h('table', {}, h('thead', {}, h('tr', {}, ['', '掃描檔', '對應文件', '新檔名'].map(t => h('th', {}, t)))), tb));
-    const pv = h('div', { class: 'preview' }, sc.url ? h('iframe', { src: sc.url, title: '預覽' }) : '點選左側「預覽」查看掃描檔內容');
-    c2.append(h('div', { class: 'split', style: 'margin-top:12px' }, left, pv));
-  }
-  main.append(c2);
-  if (!sc.files.length) return;
-
-  const c3 = h('div', { class: 'card' }, h('h3', {}, h('span', { class: 'n' }, '3'), '檢查與存放'));
-  const res = h('div', {}); res.append(msgList(scanValidate()));
-  c3.append(res, h('div', { class: 'row', style: 'margin-top:10px' },
-    h('label', { class: 'chk' + (sc.delSrc ? ' on' : '') }, h('input', { type: 'checkbox', checked: sc.delSrc, onchange: e => { sc.delSrc = e.target.checked; render(); } }), '存放完成後刪除原掃描檔'),
-    h('button', { class: 'btn primary', onclick: scanRun }, '改名並存放…')));
-  main.append(c3);
-}
-function scanValidate() {
-  const sc = S.scan, out = [], targets = scanTargets();
-  const count = {}; Object.values(sc.assign).forEach(id => { if (id) count[id] = (count[id] || 0) + 1; });
-  for (const [id, n] of Object.entries(count)) if (n > 1) { const d = targets.find(t => t.docId === id); out.push({ type: 'err', text: `「${d ? d.name : id}」被 ${n} 個掃描檔同時對應，請修正。` }); }
-  const assigned = sc.files.filter(f => sc.assign[f]);
-  if (!assigned.length) out.push({ type: 'err', text: '還沒有任何掃描檔選擇對應文件。' });
-  const skipped = sc.files.length - assigned.length;
-  if (skipped && assigned.length) out.push({ type: 'info', text: `有 ${skipped} 個掃描檔設為「略過」，不會處理。` });
-  const missStamp = targets.filter(t => t.stamps && t.stamps.length && !count[t.docId]);
-  if (missStamp.length) out.push({ type: 'warn', text: '以下需用印的文件還沒有對應的掃描檔：' + missStamp.map(t => `${noLabel(t.no)} ${t.name}`).join('、') });
-  if (!out.some(m => m.type === 'err')) out.unshift({ type: 'ok', text: `${assigned.length} 個檔案準備就緒。` });
-  return out;
-}
-async function scanLoadCase() {
-  const dir = await pickDir('caseOut'); if (!dir) return;
-  if (!await fileExists(dir, CASE_FILE)) { await modal('找不到案件資料', `「${esc(dir.name)}」裡沒有 ${CASE_FILE}。<br>請選擇用本軟體產出過文件的案件資料夾，或改用「使用文件產出頁目前的案件」。`); return; }
-  try {
-    const rec = JSON.parse(await (await readFile(dir, CASE_FILE)).text());
-    const docs = (rec.outputs || []).map(o => ({ docId: o.docId, no: o.no, name: o.name, stamps: o.stamps || [] }));
-    if (!docs.length) { toast('案件資料裡沒有文件清單'); return; }
-    S.scan.caseInfo = { abbr: rec.abbr, categoryName: rec.categoryName, docs, from: dir.name, dir };
-    S.scan.assign = {}; autoAssign(); render();
-  } catch (e) { toast('讀取失敗：' + e.message); }
-}
-function scanUseCurrent() {
-  const cs = S.cs;
-  if (!catById(cs.category) || !cs.abbr) { toast('「文件產出」頁還沒選類別或填縮寫'); return; }
-  const docs = caseDocs().filter(x => x.include).map(cd => ({ docId: cd.doc.id, no: cd.doc.no, name: cd.doc.name, stamps: cd.doc.stamps }));
-  S.scan.caseInfo = { abbr: cs.abbr, categoryName: catById(cs.category).name, docs, from: '文件產出頁' };
-  S.scan.assign = {}; autoAssign(); render();
-}
-async function scanPickDir() {
-  const dir = await pickDir('scanSrc'); if (!dir) return;
-  S.scan.dir = dir; S.scan.files = await listFiles(dir, /\.pdf$/i); S.scan.assign = {}; S.scan.sel = null;
-  if (S.scan.url) URL.revokeObjectURL(S.scan.url); S.scan.url = null;
-  autoAssign(); render();
-}
-function autoAssign() { // 原檔名已含文件名稱時自動預選
-  const sc = S.scan, targets = scanTargets();
-  for (const f of sc.files) if (!sc.assign[f]) {
-    const hit = targets.filter(t => f.includes(t.name)).sort((a, b) => b.name.length - a.name.length)[0];
-    if (hit) sc.assign[f] = hit.docId;
-  }
-}
-async function scanPreview(f) {
-  const sc = S.scan;
-  try { const file = await readFile(sc.dir, f); if (sc.url) URL.revokeObjectURL(sc.url); sc.url = URL.createObjectURL(file); sc.sel = f; render(); }
-  catch (e) { toast('無法開啟：' + e.message); }
-}
-async function scanRun() {
-  const sc = S.scan, msgs = scanValidate();
-  if (msgs.some(m => m.type === 'err')) { render(); toast('有錯誤需要先修正'); return; }
-  const warns = msgs.filter(m => m.type === 'warn');
-  if (warns.length && !await confirmBox('有需要注意的地方', h('div', {}, msgList(warns), h('p', {}, '仍要繼續嗎？')), '繼續')) return;
-  const out = await pickDir('scanOut'); if (!out) return;
-  const targets = scanTargets();
-  const jobs = sc.files.filter(f => sc.assign[f]).map(f => ({ src: f, dst: scanNewName(targets.find(t => t.docId === sc.assign[f])) }));
-  const sameDir = await out.isSameEntry(sc.dir);
-  const exist = []; for (const j of jobs) if (!(sameDir && j.src === j.dst) && await fileExists(out, j.dst)) exist.push(j.dst);
-  if (exist.length && !await confirmBox('檔案已存在', h('div', {}, h('p', {}, `「${out.name}」裡已經有：`), msgList(exist.map(t => ({ type: 'warn', text: t }))), h('p', {}, '要覆蓋嗎？')), '覆蓋')) return;
-  const report = [];
-  for (const j of jobs) {
-    try {
-      if (sameDir && j.src === j.dst) { report.push({ type: 'ok', text: `${j.dst}：檔名已正確` }); continue; }
-      const file = await readFile(sc.dir, j.src);
-      await writeFile(out, j.dst, file);
-      if (sc.delSrc) await sc.dir.removeEntry(j.src);
-      report.push({ type: 'ok', text: `${j.src} → ${j.dst}` });
-    } catch (e) { report.push({ type: 'err', text: `${j.src}：失敗（${e.message}）` }); }
-  }
-  await modal('改名結果', h('div', {}, h('p', {}, `存放位置：${out.name}`), msgList(report)), [{ label: '關閉', value: true, primary: true }]);
-  if (sc.delSrc) { sc.files = await listFiles(sc.dir, /\.pdf$/i); sc.assign = {}; }
-  render();
 }
 
 /* ==================== 案件類別 ==================== */
@@ -3009,7 +3281,7 @@ function viewFields(main) {
 }
 
 /* PE-JS-START */
-/* ==================== ④ PDF 編輯（合併、排序、標註、匯出） ==================== */
+/* ==================== PDF 編輯（合併、排序、標註、匯出） ==================== */
 // 需要的函式庫（pdf.js、pdf-lib、fontkit）放在本檔下方的 text/plain 區塊，第一次進入此分頁才載入。
 // 標註座標一律以「畫面上看到的頁面方向」為準，單位是 PDF 的點（pt），原點在左上角。
 const PE_FONT_DIR = '字型';
@@ -3547,6 +3819,7 @@ function peRender() {
       h('button', { class: PE.mode === 'grid' ? 'on' : '', title: '頁面整理：排順序、旋轉、刪除頁面', onclick: () => peSetMode('grid') }, peIcon('grid'), h('span', {}, '整理')),
       h('button', { class: PE.mode === 'edit' ? 'on' : '', title: '標註編輯：加文字、框線、印章，或刪除原有物件', onclick: () => peSetMode('edit') }, peIcon('edit'), h('span', {}, '編輯'))) : null,
     peAb('plus', '加入', { title: '加入 PDF（也可以直接把檔案拖進來）', onclick: () => pePickFiles() }),
+    CM.id && NATIVE ? peAb('plus', '從案件', { title: '從案件檔案選 PDF 加進來', onclick: () => cmGo('files') }) : null,
     peAb('folder', '開啟', { title: '開啟編輯紀錄（.pdfedit）', onclick: () => pePickRecord() }),
     has ? peAb('noann', '清註解', { id: 'peStripAnn', title: '清除原有註解：把 PDF 原本就有的註解、批註、連結、表單欄位全部清除', onclick: () => peStripAnnots() }) : null,
     peAb('stamp', '快速簽章', { id: 'peQuickSign', title: '在消防圖蓋執業章、簽名、竣工圖章', onclick: () => peQuickSign() }),
@@ -3570,6 +3843,7 @@ function peEmpty() {
   const box = h('div', { class: 'pe-empty' },
     h('span', { html: '<svg viewBox="0 0 24 24">' + PE_IC.file + '</svg>' }),
     h('h3', {}, '把 PDF 檔拖到這裡'),
+    CM.id && NATIVE ? h('button', { class: 'btn primary', style: 'margin:6px 0 12px', onclick: () => cmGo('files') }, '從案件檔案選') : null,
     h('div', {}, '可一次放多個檔案'),
     h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => pePickFiles() }, '選擇 PDF 檔'),
       h('button', { class: 'btn', onclick: () => pePickRecord() }, '開啟編輯紀錄'),
@@ -3590,7 +3864,7 @@ function peFileAt(e) {
   return peDropSpot(e.clientX, e.clientY);
 }
 function peBodyDrop(e) {
-  if (S.tab !== 'pdf' || !e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+  if (S.tab !== 'pdf' || !$('#pe') || !e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
   e.preventDefault();
   const b = $('#peBody');
   if (e.type === 'dragover') {
@@ -6284,6 +6558,10 @@ async function peRecStore(dir, base) {
 const peNameInput = () => h('input', { type: 'text', class: 'pe-name', value: PE.name || '合併文件', placeholder: '輸入檔名', spellcheck: 'false' });
 const peFileName = () => (PE.name || '合併文件').trim().replace(/[\\/:*?"<>|]/g, '_').replace(/\.pdf$/i, '') || '合併文件';
 async function pePickOut() {
+  if (NATIVE && PE.home) {
+    const st = await nat.json('GET', '/api/stat' + nat.q(PE.home)).catch(() => ({}));
+    if (st.exists && st.dir) return PE.outDir = new NDir(PE.home);
+  }
   const d = await pickDir('pdfOut'); if (!d) return null;
   if (!NATIVE && !await ensurePerm(d)) return null;
   PE.outDir = d; return d;
@@ -6315,7 +6593,7 @@ async function peExportEach(pages, base, vers = [false]) {
   const body = h('div', {},
     h('label', { class: 'pe-fn' }, h('b', {}, '檔名前面加'), preIn),
     h('div', { class: 'pe-eachlist' }, ...pages.map((pg, i) => h('label', {}, h('b', {}, `第 ${PE.pages.indexOf(pg) + 1} 頁`), tags[i], inputs[i], h('span', { class: 'muted' }, '.pdf')))));
-  if (!await modal(`檔名（${pages.length} 個）`, body, [{ label: '取消', value: false }, { label: '選擇資料夾', value: true, primary: true }])) return;
+  if (!await modal(`檔名（${pages.length} 個）`, body, [{ label: '取消', value: false }, { label: NATIVE && PE.home ? '匯出' : '選擇資料夾', value: true, primary: true }])) return;
   const prefix = peSafePrefix(preIn.value); ls.set('peEachPrefix', prefix);
   const names = peUniqueNames(inputs.map((el, i) => peSafeName(prefix + (peSafeName(el.value) || pePageName(pages[i])))));
   const dir = await pePickOut(); if (!dir) return;
@@ -6387,7 +6665,7 @@ async function peExport() {
   if (canSel) peEstimate(sel).then(b => { eSel.textContent = `（約 ${peMB(b)}）`; }).catch(() => { eSel.textContent = ''; });
   const one = h('input', { type: 'radio', name: 'peSplitEach', value: 'one', checked: !PE.each }), each = h('input', { type: 'radio', name: 'peSplitEach', value: 'each', checked: !!PE.each });
   const fnRow = h('label', { class: 'pe-fn' }, h('b', {}, '檔名'), nameIn, h('span', { class: 'muted' }, '.pdf'));
-  const body = h('div', {},
+  const body = h('div', { class: 'pe-exp' },
     h('div', { class: 'pe-scope' }, h('label', {}, one, '合併成一個檔'), h('label', {}, each, '每頁一個檔')),
     hasStamp ? stampBox : null,
     fnRow,
@@ -6396,12 +6674,12 @@ async function peExport() {
       h('label', {}, scSel, `只有選取的 ${sel.length} 頁`, eSel))
       : h('p', { style: 'margin:0 0 12px' }, `共 ${PE.pages.length} 頁`, eAll),
     h('div', { class: 'pe-imgopt' }, h('b', {}, '上傳限制'), lim, h('span', {}, 'MB')),
-    ovBox,
+    ovBox, peHomeRow(),
     h('label', { class: 'chk' + (PE.keepRec ? ' on' : '') }, keep, PE.rec ? `同時更新編輯紀錄（覆蓋「${PE.rec.name}」）` : '同時存編輯紀錄'),
     );
   keep.addEventListener('change', () => keep.parentNode.classList.toggle('on', keep.checked));
   one.addEventListener('change', () => sync()); each.addEventListener('change', () => sync()); sync();
-  const pr = modal('匯出 PDF', body, [{ label: '取消', value: false }, { label: '選擇資料夾並匯出', value: true, primary: true }]);
+  const pr = modal('匯出 PDF', body, [{ label: '取消', value: false }, { label: NATIVE && PE.home ? '匯出' : '選擇資料夾並匯出', value: true, primary: true }]);
   setTimeout(() => { nameIn.focus(); nameIn.select(); }, 30);
   if (!await pr) return;
   PE.name = nameIn.value.trim(); const base = peFileName();
@@ -6538,7 +6816,7 @@ async function peSaveRecordOnly(asNew) {
     }
     const nameIn = peNameInput();
     if (r) nameIn.value = r.name.replace(/\.pdfedit$/i, '');
-    const pr = modal(asNew ? '另存編輯紀錄' : '存編輯紀錄', h('div', {}, h('label', { class: 'pe-fn' }, h('b', {}, '檔名'), nameIn, h('span', { class: 'muted' }, '.pdfedit'))), [{ label: '取消', value: false }, { label: '選擇資料夾並存檔', value: true, primary: true }]);
+    const pr = modal(asNew ? '另存編輯紀錄' : '存編輯紀錄', h('div', {}, h('label', { class: 'pe-fn' }, h('b', {}, '檔名'), nameIn, h('span', { class: 'muted' }, '.pdfedit')), peHomeRow()), [{ label: '取消', value: false }, { label: NATIVE && PE.home ? '存檔' : '選擇資料夾並存檔', value: true, primary: true }]);
     setTimeout(() => { nameIn.focus(); nameIn.select(); }, 30);
     if (!await pr) return;
     PE.name = nameIn.value.trim();
@@ -6584,15 +6862,17 @@ async function peOpenRecord(file, fh) {
 function viewHelp(main) {
   main.append(h('h2', {}, '使用說明'), h('div', { class: 'card', html: `
 <h3>案件管理</h3>
-<ol><li>點案件 → 看進度、檔案、筆記</li><li>第一次按「連接資料夾」，選雲端硬碟的案件資料夾</li><li>推進關卡後約 5 分鐘同步到會計系統</li></ol>
+<ol><li>點案件 → 上方切換總覽、檔案、文件產出、PDF 編輯</li><li>第一次在「檔案」按「連接資料夾」，選雲端硬碟的案件資料夾</li><li>推進關卡後約 5 分鐘同步到會計系統</li></ol>
+<h3>案件檔案</h3>
+<ol><li>點名稱＝打開；點旁邊或打勾＝選取（Ctrl、Shift 可選多個）</li><li>按右鍵或用上方按鈕：改名、複製、刪除、壓縮、匯出</li><li>電腦上的檔案可以直接拖進來</li></ol>
 <h3>產出文件</h3>
-<ol><li>選類別，填工程名稱縮寫</li><li>補齊資料與勾選項目（可「從常用資料帶入」）</li><li>按「產出文件」，選案件資料夾</li></ol>
-<h3>修正案件</h3>
-<ol><li>「我的案件」→「打開修正」</li><li>改資料 → 按「重新產出」</li><li>舊檔在「_舊版」</li></ol>
-<h3>掃描檔改名</h3>
-<ol><li>每份文件掃成一個 PDF</li><li>選案件資料夾、掃描檔資料夾</li><li>對應文件 → 「改名並存放」</li></ol>
+<ol><li>案件 →「文件產出」→「＋ 新文件」</li><li>補齊資料與勾選項目（可「從常用資料帶入」）</li><li>按「產出文件」，存到案件資料夾</li></ol>
+<h3>修正文件</h3>
+<ol><li>案件 →「文件產出」→「打開修正」</li><li>改資料 → 按「重新產出」</li><li>舊檔在「_舊版」</li></ol>
+<h3>不在案件清單上的文件</h3>
+<ol><li>「案件管理」→「未連案件的文件」</li><li>按「連到案件」就會移過去</li></ol>
 <h3>PDF 編輯</h3>
-<ol><li>加入或拖入 PDF</li><li>整理頁面、加標註、頁碼</li><li>按「匯出」</li></ol>
+<ol><li>案件檔案選 PDF →「編輯 PDF」，或直接加入、拖入 PDF</li><li>整理頁面、加標註、頁碼</li><li>按「匯出」</li></ol>
 <h3>新增模板</h3>
 <ol><li>「模板與版本」→「自訂模板」</li><li>選取文字、選欄位 → 「換成欄位」</li><li>取名儲存</li></ol>
 <h3>模板標記規則</h3>

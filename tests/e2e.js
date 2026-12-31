@@ -43,6 +43,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 3. 重新開啟：直接進入，不用再選
   await page.reload(); await sleep(1500);
   check('重新開啟自動進入主畫面', await page.isVisible('#layout') && !(await page.isVisible('button:has-text("選擇系統資料夾")')));
+  await page.evaluate(() => { S.tab = 'gen'; render(); }); await sleep(300);
   const tplCount = await page.evaluate(() => S.tplFiles.length);
   check('讀到模板（含竣工查驗子資料夾 8 個）', tplCount === 16 && await page.evaluate(() => S.tplFiles.filter(f => f.name.startsWith('竣工查驗/')).length === 8), `(${tplCount})`);
   const t0 = await page.evaluate(() => S.tplFiles[0]);
@@ -121,9 +122,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(1200);
   check('新版本預覽沒有修改標記', (await page.$$('#pvbody p.pved')).length === 0 && (await page.textContent('#pvbody')).includes('本案名稱：'));
 
-  // 4c. 我的案件：產出後自動記錄、修正後只重新產出受影響的文件
+  // 4c. 文件清單：產出後自動記錄、修正後只重新產出受影響的文件
   const logF = path.join(W, 'root', '案件紀錄', '測試員.json');
-  check('產出後記入「我的案件」', fs.existsSync(logF) && JSON.parse(fs.readFileSync(logF, 'utf8')).cases.length === 1);
+  check('產出後記入文件清單', fs.existsSync(logF) && JSON.parse(fs.readFileSync(logF, 'utf8')).cases.length === 1);
   check('產出後進入修正模式', await page.isVisible('.editbar') && await page.isVisible('button:has-text("重新產出…")'));
   const t01 = fs.statSync(path.join(W, 'case', '01城市倉儲-圖說審查申請書.docx')).mtimeMs;
   await page.evaluate(() => { S.cs.values['受託人電話'] = '04-1234-5678'; saveDraft(); window.__gen = generate(); });
@@ -150,15 +151,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('其他文件的產出紀錄保留', rec2.outputs.length === 5 && rec2.outputs.find(o => o.docId === 'd08').revisedAt && !rec2.outputs.find(o => o.docId === 'd01').revisedAt);
   check('案件清單更新修正次數', JSON.parse(fs.readFileSync(logF, 'utf8')).cases[0].revisions === 1);
 
-  // 4d. 清空後從「我的案件」打開
-  await page.evaluate(() => { endEditing(); S.cs = blankCase(); saveDraft(); S.tab = 'cases'; render(); });
+  // 4d. 清空後從文件清單打開
+  await page.evaluate(() => { endEditing(); S.cs = blankCase(); saveDraft(); markSaved(); CM.view = 'docs'; S.tab = 'mgmt'; render(); });
   await page.waitForSelector('#main tbody tr', { timeout: 5000 });
   check('案件清單列出案件', (await page.textContent('#main tbody')).includes('城市倉儲新建工程'));
-  await page.fill('#main input[type=text]', '找不到的字'); await sleep(200);
+  await page.fill('#cmLooseQ', '找不到的字'); await sleep(200);
   check('搜尋可以篩選', (await page.$$('#main tbody tr')).length === 0);
-  await page.fill('#main input[type=text]', '倉儲'); await sleep(200);
+  await page.fill('#cmLooseQ', '倉儲'); await sleep(200);
   await page.click('#main tbody button:has-text("打開修正")');
-  await page.click('.modal .btn.primary:has-text("打開")'); await sleep(1200);
+  await sleep(1200);
   const reo = await page.evaluate(() => ({ tab: S.tab, tel: S.cs.values['受託人電話'], ed: !!S.editing, y: S.cs.values['年份'] }));
   check('打開後資料帶回、進入修正模式', reo.tab === 'gen' && reo.tel === '04-1234-5678' && reo.ed && await page.isVisible('.editbar'), JSON.stringify(reo));
   await page.evaluate(() => { S.cs.values['年份'] = '100'; saveDraft(); }); await sleep(300);
@@ -203,23 +204,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const pvTabs = await page.evaluate(() => { const i = PV.steps.findIndex(x => x.title === '資料檢查表'); return i >= 0 ? PV.steps[i].docs.map(cd => cd.doc.name) : []; });
   check('資料檢查表那一步可以預覽圖審所需文件', pvTabs.includes('資料檢查表') && pvTabs.includes('圖審所需文件'), pvTabs.join(','));
 
-  // 4g. 存檔：資料不齊也能存到「我的案件」，之後繼續填，產出後同一筆變成已產出
+  // 4g. 存檔：資料不齊也能存到文件清單，之後繼續填，產出後同一筆變成已產出
   pick = path.join(W, 'case2'); fs.mkdirSync(pick, { recursive: true });
   await page.evaluate(() => { endEditing(); S.cs = blankCase(); selectCategory(S.settings.categories[0].id); S.cs.abbr = '草稿案'; S.cs.values['工程名稱'] = '草稿測試工程'; saveDraft(); render(); });
   await sleep(400);
   await page.click('#main button:has-text("存檔")'); await sleep(800);
   const lg1 = JSON.parse(fs.readFileSync(logF, 'utf8')).cases.find(c => c.abbr === '草稿案');
-  check('沒產出也能存到我的案件', lg1 && lg1.status === 'draft' && lg1.draft.values['工程名稱'] === '草稿測試工程', JSON.stringify(lg1 && lg1.status));
+  check('沒產出也能存到文件清單', lg1 && lg1.status === 'draft' && lg1.draft.values['工程名稱'] === '草稿測試工程', JSON.stringify(lg1 && lg1.status));
   check('顯示草稿標示', await page.isVisible('.editbar:has-text("草稿")'));
   await page.evaluate(() => { S.cs.values['受託人電話'] = '02-0000-0000'; saveDraft(); });
   await page.click('#main button:has-text("存檔")'); await sleep(800);
   const lgN = JSON.parse(fs.readFileSync(logF, 'utf8')).cases.filter(c => c.abbr === '草稿案');
   check('再次存檔更新同一筆', lgN.length === 1 && lgN[0].draft.values['受託人電話'] === '02-0000-0000');
-  await page.evaluate(() => { endEditing(); S.cs = blankCase(); saveDraft(); S.tab = 'cases'; render(); });
+  await page.evaluate(() => { endEditing(); S.cs = blankCase(); saveDraft(); markSaved(); CM.view = 'docs'; S.tab = 'mgmt'; render(); });
   await page.waitForSelector('#main tbody tr');
-  check('清單顯示「未產出（草稿）」', (await page.textContent('#main tbody')).includes('未產出（草稿）'));
-  await page.fill('#main input[type=text]', '草稿案'); await sleep(200);
-  await page.click('#main tbody button:has-text("繼續填寫")'); await page.click('.modal .btn.primary:has-text("打開")'); await sleep(800);
+  check('清單顯示「草稿」', (await page.textContent('#main tbody')).includes('草稿'));
+  await page.fill('#cmLooseQ', '草稿案'); await sleep(200);
+  await page.click('#main tbody button:has-text("繼續填寫")'); await sleep(800);
   const dr = await page.evaluate(() => ({ tel: S.cs.values['受託人電話'], d: !!S.drafting, e: !!S.editing }));
   check('打開草稿可以繼續填', dr.tel === '02-0000-0000' && dr.d && !dr.e, JSON.stringify(dr));
   await page.evaluate(() => { for (const f of S.settings.fields) S.cs.values[f.name] = S.cs.values[f.name] || ('測' + f.name); for (const d of S.settings.docs) S.cs.docChoices[d.id] = { include: !d.checklist, tpl: 0 }; saveDraft(); window.__gen = generate(); });
@@ -234,17 +235,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.click('#main button:has-text("存檔")'); await sleep(800);
   const lgE = JSON.parse(fs.readFileSync(logF, 'utf8')).cases.find(c => c.abbr === '草稿案');
   check('已產出案件存檔不動 Word', lgE.draft && lgE.draft.values['受託人電話'] === '03-1111-1111' && fs.statSync(path.join(W, 'case2', '08草稿案-委託書.docx')).mtimeMs === m0);
-  await page.evaluate(() => { endEditing(); S.cs = blankCase(); saveDraft(); S.tab = 'cases'; render(); });
-  await page.waitForSelector('#main tbody tr'); await page.fill('#main input[type=text]', '草稿案'); await sleep(200);
-  check('清單標示有未重新產出的修改', (await page.textContent('#main tbody')).includes('未重新產出'));
-  await page.click('#main tbody button:has-text("打開修正")'); await page.click('.modal .btn.primary:has-text("打開")'); await sleep(800);
+  await page.evaluate(() => { endEditing(); S.cs = blankCase(); saveDraft(); markSaved(); CM.view = 'docs'; S.tab = 'mgmt'; render(); });
+  await page.waitForSelector('#main tbody tr'); await page.fill('#cmLooseQ', '草稿案'); await sleep(200);
+  check('清單標示有未重新產出的修改', (await page.textContent('#main tbody')).includes('還沒重新產出'));
+  await page.click('#main tbody button:has-text("打開修正")'); await sleep(800);
   const de = await page.evaluate(() => ({ tel: S.cs.values['受託人電話'], e: !!S.editing }));
   check('打開時接續存檔內容', de.tel === '03-1111-1111' && de.e, JSON.stringify(de));
   // 刪除草稿
   await page.evaluate(() => { endEditing(); S.cs = blankCase(); selectCategory(S.settings.categories[0].id); S.cs.abbr = '要刪的'; S.tab = 'gen'; saveDraft(); render(); }); await sleep(300);
   await page.click('#main button:has-text("存檔")'); await sleep(800);
-  await page.evaluate(() => { S.tab = 'cases'; render(); }); await page.waitForSelector('#main tbody tr');
-  await page.fill('#main input[type=text]', '要刪的'); await sleep(200);
+  await page.evaluate(() => { CM.view = 'docs'; S.tab = 'mgmt'; render(); }); await page.waitForSelector('#main tbody tr');
+  await page.fill('#cmLooseQ', '要刪的'); await sleep(200);
   await page.click('#main tbody button:has-text("刪除")'); await page.click('.modal .btn.primary:has-text("刪除")'); await sleep(800);
   check('可以刪除草稿', !JSON.parse(fs.readFileSync(logF, 'utf8')).cases.some(c => c.abbr === '要刪的'));
   await page.evaluate(() => { endEditing(); S.cs = blankCase(); saveDraft(); });
@@ -587,7 +588,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check('PDF 編輯：記住超過限制時的處理方式', await page.evaluate(() => PE.overMode === 'compress'));
     check('PDF 編輯：超過限制的頁面醒目標示', !!(await page.$('.pe-card >> nth=3 >> .pe-csz.over')) && !!(await page.$('#peSize .pe-szp.over')));
     pick = path.join(W, 'root');
-    await page.click('nav button:has-text("文件產出")'); await sleep(300);
+    await page.evaluate(() => { S.tab = 'gen'; render(); }); await sleep(300);
   }
 
   // 5e. v2.5：自訂模板、其他文件、專技人員分設計／監造／裝置、文件產出新介面、PDF 編輯平移與刪除
@@ -614,7 +615,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check('自訂模板：存進 templates 並成為其他文件', fs.existsSync(tf) && tinfo && tinfo.pool && tinfo.no === -1 && tinfo.f.join() === '建築地址,監造人證書字號,證書字號', JSON.stringify(tinfo));
 
     // 其他文件：在文件產出加入
-    await page.click('nav button:has-text("文件產出")'); await sleep(500);
+    await page.evaluate(() => { S.tab = 'gen'; render(); }); await sleep(500);
     check('文件產出：大按鈕與步驟列', (await page.$$('#main .bigbtn')).length >= 6 && (await page.$$('#stepper .stp')).length >= 3);
     await page.click('#btnExtraDocs'); await page.waitForSelector('.modal .xdoc');
     await page.click('.modal .xdoc:has-text("監造測試切結書")'); await page.click('.modal .btn.primary'); await sleep(800);
@@ -692,7 +693,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.evaluate(() => peZoom('fit')); await sleep(200);
     const fitc = await page.evaluate(() => { const sc = $('#peScroll'), r = sc.getBoundingClientRect(), p = sc.querySelector('.pe-page').getBoundingClientRect(); return Math.abs((p.left - r.left) - (r.right - p.right)) < 30; });
     check('PDF 編輯：沒放大時頁面仍置中', fitc);
-    await page.click('nav button:has-text("文件產出")'); await sleep(300);
+    await page.evaluate(() => { S.tab = 'gen'; render(); }); await sleep(300);
   }
 
   // 5g. v2.7：多選、複製貼上、貼到多頁、批次頁碼及圖名
